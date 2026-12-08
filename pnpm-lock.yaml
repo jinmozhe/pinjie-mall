@@ -125,6 +125,9 @@ importers:
       '@umijs/max':
         specifier: ^4.7.3
         version: 4.7.5(86b390ed42571c7868bb82aef2bbc7d6)
+      '@vant/area-data':
+        specifier: 2.2.0
+        version: 2.2.0
       antd:
         specifier: ^6.6.0
         version: 6.6.0(date-fns@2.30.0)(moment@2.30.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -283,9 +286,15 @@ importers:
       '@pinjie/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@rc-component/qrcode':
+        specifier: 2.0.0
+        version: 2.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@tanstack/react-query':
         specifier: ^5.0.0
         version: 5.101.4(react@19.2.8)
+      '@vant/area-data':
+        specifier: 2.2.0
+        version: 2.2.0
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@19.2.8)

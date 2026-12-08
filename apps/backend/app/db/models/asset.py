@@ -19,6 +19,12 @@ class Asset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="ck_assets_image_metadata",
         ),
         CheckConstraint("char_length(file_hash) = 64", name="ck_assets_file_hash_length"),
+        UniqueConstraint("thumb_file_key", name="uq_assets_thumb_file_key"),
+        CheckConstraint(
+            "(thumb_file_key IS NULL AND thumb_url IS NULL AND thumb_size IS NULL) OR "
+            "(thumb_file_key IS NOT NULL AND thumb_url IS NOT NULL AND thumb_size IS NOT NULL AND thumb_size > 0)",
+            name="ck_assets_thumbnail",
+        ),
         UniqueConstraint(
             "uploader_type",
             "uploader_id",
@@ -44,6 +50,9 @@ class Asset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     frame_count: Mapped[int | None] = mapped_column(Integer, comment="完整解码确认的图片帧数")
     file_hash: Mapped[str] = mapped_column(String(64), nullable=False, comment="SHA-256 内容哈希")
     url: Mapped[str] = mapped_column(String(1000), nullable=False, comment="公开访问 URL 或站内路径")
+    thumb_file_key: Mapped[str | None] = mapped_column(String(500), comment="派生缩略图存储键")
+    thumb_url: Mapped[str | None] = mapped_column(String(1000), comment="480px 以内缩略图地址")
+    thumb_size: Mapped[int | None] = mapped_column(BigInteger, comment="缩略图字节数")
     scene: Mapped[str] = mapped_column(String(50), nullable=False, comment="受控文件使用场景")
 
 

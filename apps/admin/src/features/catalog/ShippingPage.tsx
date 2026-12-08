@@ -13,6 +13,7 @@ import { commerceApi } from "@/lib/api/commerce";
 import { errorMessage } from "@/lib/api/http";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { provinces } from "./provinces";
+import { OrderShippingPanel } from "./OrderShippingPanel";
 
 function ShippingEditor({ target, close, done }: { target: ShippingTemplateRead | null; close: () => void; done: () => Promise<void> }) {
   const { message } = App.useApp();
@@ -58,11 +59,13 @@ function ShippingEditor({ target, close, done }: { target: ShippingTemplateRead 
 function QuoteEditor({ target, close }: { target: ShippingTemplateRead; close: () => void }) {
   const [form] = Form.useForm<FreightQuoteInput>();
   const [result, setResult] = useState<string>();
-  return <EditorModal title={`运费试算：${target.name}`} onClose={close} onSave={async () => {
+  return <EditorModal title={`模板试算：${target.name}`} onClose={close} onSave={async () => {
+    setResult(undefined);
     const value = await commerceApi.quote(target.id, await form.validateFields());
     setResult(`运费 ¥${value.freight}${value.free_shipping ? "（包邮）" : ""}`);
   }}>
-    <Form form={form} layout="vertical" initialValues={{ pieces: 1, weight_grams: 1000, items_amount: "1.00" }}>
+    <Alert type="info" showIcon title="仅按当前模板试算。实际订单运费以平台统一运费配置和结算报价为准。" />
+    <Form form={form} layout="vertical" onValuesChange={() => setResult(undefined)} initialValues={{ pieces: 1, weight_grams: 1000, items_amount: "1.00" }}>
       <Form.Item name="province_code" label="收货省份" rules={[{ required: true }]}><Select options={provinces} /></Form.Item>
       <Form.Item name="pieces" label="件数" rules={[{ required: true }]}><InputNumber min={1} precision={0} /></Form.Item>
       <Form.Item name="weight_grams" label="总重量（克）" rules={[{ required: true }]}><InputNumber min={0} precision={0} /></Form.Item>
@@ -86,7 +89,10 @@ export function ShippingPage() {
   const refresh = async () => { await client.invalidateQueries({ queryKey: ["commerce-shipping"] }); };
   const batch = useLockedMutation({ mutationFn: (active: boolean) => commerceApi.shippingStatus({ targets: selected.map(({ id, revision }) => ({ id, revision })), is_active: active }),
     onSuccess: async () => { message.success("模板状态已更新"); setSelected([]); await refresh(); }, onError: (error) => message.error(errorMessage(error)) });
-  return <PageFrame title="运费模板" description="按件或按重量计费，配置地区规则并试算运费。">
+  return <PageFrame title="平台运费" description="配置实际结算运费；下方保留旧运费模板的维护与试算。">
+    <OrderShippingPanel />
+    <Divider titlePlacement="start">旧运费模板</Divider>
+    <Alert type="info" showIcon title="旧模板用于维护与试算，不参与当前订单结算。" />
     {!allowed ? <Alert type="warning" title="无权查看运费模板" /> : <ResourceTable title="运费模板" rows={query.data?.items ?? []} loading={query.isLoading} fetching={query.isFetching} error={query.error} retry={query.refetch}
       page={page} total={query.data?.total} onPage={(next) => { setPage(next); setSelected([]); }}
       selection={write ? { keys: selected.map((row) => row.id), onChange: (_, rows) => setSelected(rows), disabled: batch.isPending } : undefined}

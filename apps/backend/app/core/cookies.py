@@ -20,6 +20,13 @@ ADMIN_COOKIES = CookieNames(
     refresh_path="/api/v1/admin/auth",
 )
 
+WEB_COOKIES = CookieNames(
+    access="pinjie_web_access",
+    refresh="pinjie_web_refresh",
+    csrf="pinjie_web_csrf",
+    refresh_path="/api/v1/auth/web",
+)
+
 
 def set_auth_cookies(
     response: Response,
@@ -87,4 +94,4 @@ def clear_auth_cookies(response: Response, *, names: CookieNames, settings: Sett
     response.headers["Cache-Control"] = "no-store"
 
 
-__all__ = ["ADMIN_COOKIES", "CookieNames", "clear_auth_cookies", "set_auth_cookies"]
+__all__ = ["ADMIN_COOKIES", "WEB_COOKIES", "CookieNames", "clear_auth_cookies", "set_auth_cookies"]

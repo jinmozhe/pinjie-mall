@@ -31,9 +31,11 @@ import {
   Tag,
   Tooltip,
 } from "antd";
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
 import { commerceApi } from "@/lib/api/commerce";
+import { AssetImageField } from "@/components/Uploader";
+import { StandardConfirmModal } from "@/components/StandardConfirmModal";
 
 // 记录同一客户端会话内上次生成的时间戳前缀，用于秒级防重顺延
 let lastGeneratedTimestamp = "";
@@ -78,6 +80,7 @@ function generateSkuCode(index: number, timestampPrefix?: string): string {
 
 type DraftSku = {
   code?: string;
+  image_asset_id?: string | null;
   cost_price?: string | number | null;
   enabled?: boolean;
   initial_quantity?: number;
@@ -101,6 +104,7 @@ type CustomDescription = {
 };
 
 type FormValues = {
+  customSales?: Array<{ key: string; name?: string; values?: string[] }>;
   custom?: CustomDescription[];
   descriptions?: Record<string, string | string[] | undefined>;
   selected?: Record<string, boolean | undefined>;
@@ -163,10 +167,10 @@ function combinations(dimensions: DraftDimension[]): Record<string, string>[] {
   );
 }
 
-function candidateInputs(attribute: AttributeRead, values: string[], allowCustom: boolean): CandidateInput[] {
+function candidateInputs(attribute: AttributeRead, values: string[], allowCustom: boolean, customKey: (dimension: string, value: string) => string): CandidateInput[] {
   const seen = new Set<string>();
   const candidates: CandidateInput[] = [];
-  for (const [index, raw] of values.entries()) {
+  for (const raw of values) {
     const value = raw.trim();
     if (!value) continue;
     if (value.startsWith("std:")) {
@@ -180,7 +184,7 @@ function candidateInputs(attribute: AttributeRead, values: string[], allowCustom
     const normalized = value.toLocaleLowerCase();
     if (seen.has(`custom:${normalized}`)) continue;
     seen.add(`custom:${normalized}`);
-    candidates.push({ key: `custom-${attribute.id.slice(0, 8)}-${index + 1}`, display_value: value });
+    candidates.push({ key: customKey(attribute.id, value), display_value: value });
   }
   return candidates;
 }
@@ -246,6 +250,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
   const form = Form.useFormInstance<FormValues>();
   const { message } = App.useApp();
   const initialized = useRef<string | undefined>(undefined);
+  const [salesRemoval, setSalesRemoval] = useState<number>();
   const templateQuery = useQuery({
     queryKey: ["commerce-category-template", categoryId],
     queryFn: () => commerceApi.categoryTemplate(categoryId!),
@@ -302,6 +307,17 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
   );
   const selected = Form.useWatch("selected", form) ?? {};
   const variants = Form.useWatch("variants", form) ?? {};
+  const customSales = Form.useWatch("customSales", form);
+  const candidateKeys = useRef(new Map<string, string>());
+  const customCandidateKey = useCallback((dimension: string, value: string) => {
+    const identity = JSON.stringify([dimension, value.trim()]);
+    let key = candidateKeys.current.get(identity);
+    if (!key) {
+      key = `custom-${globalThis.crypto.randomUUID()}`;
+      candidateKeys.current.set(identity, key);
+    }
+    return key;
+  }, []);
 
   const allAttributesLoaded = requestedAttributeIds.length === attributes.length;
   const allValuesLoaded = enumAttributeIds.length === valueQueries.length && valueQueries.every((query) => query.isSuccess);
@@ -329,6 +345,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
       descriptions: descriptionsInitial,
       variants: variantsInitial,
       custom: [],
+      customSales: [],
       skus: [],
     });
     initialized.current = initializationKey;
@@ -345,13 +362,18 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
   const templateDimensions = useMemo<DraftDimension[]>(
     () => templateRows.flatMap(({ item, attribute }) => {
       if (!item.is_variant || !selected[attribute.id]) return [];
-      const candidates = candidateInputs(attribute, asStringArray(variants[attribute.id]), Boolean(item.allow_custom_value))
+      const candidates = candidateInputs(attribute, asStringArray(variants[attribute.id]), Boolean(item.allow_custom_value), customCandidateKey)
         .map((candidate) => ({ key: candidate.key, label: candidate.value_id ? valuesByAttribute.get(attribute.id)?.find((value) => value.id === candidate.value_id)?.name ?? candidate.value_id : candidate.display_value ?? "" }));
       return [{ key: `template-${attribute.id}`, label: attribute.name, candidates }];
     }),
-    [selected, templateRows, valuesByAttribute, variants],
+    [selected, templateRows, valuesByAttribute, variants, customCandidateKey],
   );
-  const dimensions = useMemo(() => [...templateDimensions, ...legacyDimensions], [legacyDimensions, templateDimensions]);
+  const customDimensions = useMemo<DraftDimension[]>(() => (customSales ?? []).map((row) => ({
+    key: row.key,
+    label: row.name?.trim() ?? "",
+    candidates: (row.values ?? []).map((value) => ({ key: customCandidateKey(row.key, value), label: value.trim() })),
+  })), [customSales, customCandidateKey]);
+  const dimensions = useMemo(() => [...templateDimensions, ...legacyDimensions, ...customDimensions], [legacyDimensions, templateDimensions, customDimensions]);
   const draftCombinations = useMemo(() => combinations(dimensions), [dimensions]);
   const existingSkuBySelection = useMemo(() => {
     const aliases = new Map<string, { dimension: string; value: string }>();
@@ -360,7 +382,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
       for (const candidate of adoption?.candidates ?? []) {
         aliases.set(candidate.id, {
           dimension: `template-${attribute.id}`,
-          value: candidate.value_id ? standardCandidateKey(candidate.value_id) : `custom-${attribute.id.slice(0, 8)}-${(adoption?.candidates ?? []).indexOf(candidate) + 1}`,
+          value: candidate.value_id ? standardCandidateKey(candidate.value_id) : customCandidateKey(attribute.id, candidate.display_value),
         });
       }
     }
@@ -377,7 +399,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
       if (Object.keys(selections).length === dimensions.length) result.set(selectionKey(selections), sku);
     }
     return result;
-  }, [currentAdoptions, dimensions.length, existingProduct?.skus, legacyRows, templateRows]);
+  }, [currentAdoptions, dimensions.length, existingProduct?.skus, legacyRows, templateRows, customCandidateKey]);
   const combinationSignature = useMemo(() => JSON.stringify(draftCombinations), [draftCombinations]);
   useEffect(() => {
     if (!initialized.current || draftCombinations.length > 100) return;
@@ -394,6 +416,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
         code: prior?.code || generateSkuCode(index, batchPrefix),
         price: prior?.price ?? "0",
         cost_price: prior?.cost_price ?? null,
+        image_asset_id: prior?.image_asset_id ?? null,
         market_price: prior?.market_price ?? null,
         weight_grams: prior?.weight_grams ?? null,
         is_active: prior?.is_active ?? true,
@@ -431,7 +454,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
         if (!adopted) continue;
         const key = `template-${attribute.id}`;
         if (item.is_variant) {
-          const candidates = candidateInputs(attribute, asStringArray(values.variants?.[attribute.id]), Boolean(item.allow_custom_value));
+          const candidates = candidateInputs(attribute, asStringArray(values.variants?.[attribute.id]), Boolean(item.allow_custom_value), customCandidateKey);
           if (!candidates.length) throw new Error(`${attribute.name} 至少需要一个销售候选值`);
           attributesPayload.push({
             key,
@@ -467,6 +490,15 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
         });
       }
       const seenNames = new Set(attributesPayload.map((attribute) => attribute.name?.trim() || attribute.attribute_id || ""));
+      for (const row of values.customSales ?? []) {
+        const name = row.name?.trim();
+        const candidates = (row.values ?? []).map((value) => ({ key: customCandidateKey(row.key, value), display_value: value.trim() }));
+        if (!name || !candidates.length || candidates.some((candidate) => !candidate.display_value)) throw new Error("商品专属销售规格必须填写名称和候选值");
+        if (seenNames.has(name) || templateRows.some(({ attribute }) => attribute.name === name)) throw new Error(`规格名称重复：${name}`);
+        seenNames.add(name);
+        attributesPayload.push({ key: row.key, name, value_type: "select", validation: { schema_version: 1 }, is_variant: true, candidates });
+        activeDimensions.push({ key: row.key, label: name, candidates: candidates.map((candidate) => ({ key: candidate.key, label: candidate.display_value })) });
+      }
       for (const [index, row] of (values.custom ?? []).entries()) {
         const name = row.name?.trim();
         if (!name || !row.value_type) throw new Error(`第 ${index + 1} 个自定义描述属性不完整`);
@@ -507,6 +539,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
         seenCombinations.add(key);
         return {
           code,
+          image_asset_id: row.image_asset_id ?? null,
           price: row.price ?? "0",
           cost_price: row.cost_price ?? null,
           market_price: row.market_price ?? null,
@@ -583,6 +616,21 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
         })}
       </Flex>
 
+      <Divider>商品专属销售规格</Divider>
+      <Form.List name="customSales">
+        {(fields, actions) => <Space orientation="vertical" style={{ width: "100%" }}>
+          {fields.map((field) => <Flex key={field.key} gap={8} wrap>
+            <Form.Item name={[field.name, "name"]} label="规格名称" rules={[{ required: true, whitespace: true, max: 100 }]}><Input placeholder="例如包装" maxLength={100} /></Form.Item>
+            <Form.Item name={[field.name, "values"]} label="候选值" rules={[{ required: true }]} style={{ flex: 1, minWidth: 220 }}><Select mode="tags" tokenSeparators={[",", "，"]} placeholder="输入礼盒、简装等候选值，回车确认" /></Form.Item>
+            <Button danger icon={<MinusCircleOutlined />} onClick={() => setSalesRemoval(field.name)}>移除</Button>
+          </Flex>)}
+          <Button icon={<PlusOutlined />} disabled={dimensions.length >= 10} onClick={() => actions.add({ key: `local-${globalThis.crypto.randomUUID()}`, values: [] })}>新增商品专属销售规格</Button>
+          <StandardConfirmModal open={salesRemoval !== undefined} title="移除销售规格草稿" description="移除后重新生成规格组合，尚未保存的对应 SKU 草稿会失效；取消保留草稿。" loading={false} onCancel={() => setSalesRemoval(undefined)} onConfirm={async () => {
+            if (salesRemoval !== undefined) actions.remove(salesRemoval);
+            setSalesRemoval(undefined);
+          }} />
+        </Space>}
+      </Form.List>
       <Divider>商品自定义描述属性</Divider>
       <Form.List name="custom">
         {(fields, actions) => (
@@ -604,6 +652,10 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
           <Form.List name="skus">
           {(fields) => {
             const columns: TableColumnsType<{ name: number; key: number }> = [
+              {
+                title: "规格图片", width: 160, onHeaderCell: tableHeaderCellStyle, onCell: tableBodyCellStyle,
+                render: (_, field) => <Form.Item name={[field.name, "image_asset_id"]} className="mb-0"><AssetImageField /></Form.Item>,
+              },
               {
                 title: "启用状态",
                 dataIndex: "name",

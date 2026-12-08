@@ -4,4 +4,5 @@ export default definePageConfig({
   navigationBarTextStyle: 'white',
   backgroundColor: '#FFFFFF',
   disableScroll: true,
+  usingComponents: { 'mp-html': '/components/mp-html/index' },
 })

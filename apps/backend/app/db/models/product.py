@@ -125,6 +125,9 @@ class ProductSku(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True, comment="所属商品 ID"
     )
     code: Mapped[str] = mapped_column(String(100), nullable=False, unique=True, comment="全局唯一 SKU 编码")
+    image_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("assets.id", ondelete="RESTRICT"), nullable=True, index=True, comment="可选 SKU 专属商品图片"
+    )
     sku_no: Mapped[int] = mapped_column(Integer, nullable=False, comment="商品内序号，无规格固定为零")
     specification_key: Mapped[str] = mapped_column(
         String(1000), nullable=False, comment="由采用关系生成的稳定规格组合键"

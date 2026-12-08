@@ -4,7 +4,7 @@ import io
 import warnings
 from dataclasses import dataclass
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
 
 _MAX_IMAGE_DECODE_SIDE = 8_192
 _MAX_IMAGE_DECODE_FRAMES = 20
@@ -16,6 +16,101 @@ class ImageMetadata:
     width: int
     height: int
     frame_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class ImageProfile:
+    width: int
+    height: int
+    max_bytes: int
+    thumbnail: bool = False
+    detail: bool = False
+
+
+IMAGE_PROFILES = {
+    "product_gallery": ImageProfile(1200, 1200, 300 * 1024, thumbnail=True),
+    "product_detail": ImageProfile(1200, 2400, 400 * 1024, detail=True),
+    "ad_banner": ImageProfile(1440, 1440, 400 * 1024, thumbnail=True),
+    "content_block": ImageProfile(1440, 2880, 500 * 1024, thumbnail=True),
+    "logo_icon": ImageProfile(400, 400, 80 * 1024),
+    "avatar": ImageProfile(400, 400, 60 * 1024),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ImageVariant:
+    payload: bytes
+    width: int
+    height: int
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessedImage:
+    primary: ImageVariant
+    thumbnail: ImageVariant | None
+
+
+def _webp(image: Image.Image, budget: int) -> ImageVariant:
+    # Clear source metadata before encoding; orientation is already baked into pixels.
+    image.info.clear()
+    for quality in (85, 78, 70, 62, 55):
+        buffer = io.BytesIO()
+        image.save(buffer, format="WEBP", quality=quality, method=4, exif=b"", icc_profile=b"")
+        payload = buffer.getvalue()
+        if len(payload) <= budget:
+            return ImageVariant(payload, image.width, image.height)
+    raise ValueError("image_budget_exceeded")
+
+
+def process_image_bytes(payload: bytes, mime_type: str, profile: str) -> ProcessedImage:
+    """Convert only new uploads, preserving aspect ratio and existing decode budgets."""
+    metadata = inspect_image_bytes(payload, mime_type)
+    if metadata.frame_count != 1:
+        raise ValueError("animated_image_not_allowed")
+    spec = IMAGE_PROFILES.get(profile)
+    if spec is None:
+        raise ValueError("unsupported_image_profile")
+    try:
+        with Image.open(io.BytesIO(payload)) as opened:
+            image = ImageOps.exif_transpose(opened)
+            alpha = image.convert("RGBA").getchannel("A")
+            icc = image.info.get("icc_profile")
+            if icc:
+                if not isinstance(icc, bytes):
+                    raise ValueError("invalid_image_color_profile")
+                color_source = image if image.mode in {"RGB", "CMYK", "L"} else image.convert("RGB")
+                converted = ImageCms.profileToProfile(
+                    color_source,
+                    ImageCms.ImageCmsProfile(io.BytesIO(icc)),
+                    ImageCms.createProfile("sRGB"),
+                    outputMode="RGB",
+                )
+                if converted is None:
+                    raise ValueError("invalid_image_color_profile")
+                image = converted
+            else:
+                image = image.convert("RGB")
+            minimum = alpha.getextrema()[0]
+            if isinstance(minimum, (int, float)) and minimum < 255:
+                image.putalpha(alpha)
+            if spec.detail:
+                if image.width > spec.width:
+                    image = image.resize(
+                        (spec.width, max(1, round(image.height * spec.width / image.width))),
+                        Image.Resampling.LANCZOS,
+                    )
+                if image.height > spec.height:
+                    raise ValueError("image_too_tall_for_detail")
+            else:
+                image.thumbnail((spec.width, spec.height), Image.Resampling.LANCZOS)
+            primary = _webp(image, spec.max_bytes)
+            thumbnail = None
+            if spec.thumbnail and max(image.size) > 480:
+                image.thumbnail((480, 480), Image.Resampling.LANCZOS)
+                thumbnail = _webp(image, 80 * 1024)
+            return ProcessedImage(primary, thumbnail)
+    except (OSError, ImageCms.PyCMSError) as exc:
+        raise ValueError("image_processing_failed") from exc
 
 
 def inspect_image_bytes(payload: bytes, mime_type: str) -> ImageMetadata:

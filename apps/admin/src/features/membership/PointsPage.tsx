@@ -26,6 +26,8 @@ import { PageFrame, QueryState } from "@/components/PageFrame";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { canAccess, useCurrentAdmin } from "@/lib/auth-context";
 import { commerceApi } from "@/lib/api/commerce";
+import { adminApi } from "@/lib/api/admin";
+import { RichTextEditor } from "@/components/RichTextEditor";
 
 export default function PointsPage() {
   const { message } = App.useApp();
@@ -36,6 +38,8 @@ export default function PointsPage() {
 
   const canRead = canAccess(admin, "points:read");
   const canAdjust = canAccess(admin, "points:adjust");
+  const canFindUser = canAccess(admin, "users:read");
+  const [userSearch, setUserSearch] = useState("");
 
   // Selected account for ledger drawer
   const [selectedAccount, setSelectedAccount] = useState<PointsAccountRead | null>(null);
@@ -45,6 +49,11 @@ export default function PointsPage() {
   const [adjustForm] = Form.useForm();
   const currentOp = Form.useWatch("operation", adjustForm);
   const submitted = useRef<PointsManualAdjustment | null>(null);
+  const users = useQuery({
+    queryKey: ["points-user-options", userSearch],
+    queryFn: () => adminApi.users({ page: 1, search: userSearch.trim(), lifecycle: "all" }),
+    enabled: adjustModalOpen && canFindUser && userSearch.trim().length >= 2,
+  });
 
   const { data: accountsData, isLoading, error: accountsError, refetch: reloadAccounts } = useQuery({
     queryKey: ["admin-points-accounts", page],
@@ -297,10 +306,20 @@ export default function PointsPage() {
         <Form form={adjustForm} layout="vertical" disabled={adjustMutation.isPending || Boolean(submitted.current)} onFinish={adjustMutation.mutate}>
           <Form.Item
             name="user_id"
-            label="目标用户 ID (UUID)"
-            rules={[{ required: true, message: "请输入目标用户 UUID" }]}
+            label={canFindUser ? "目标用户" : "目标用户 ID (UUID)"}
+            rules={[{ required: true, message: "请选择或填写目标用户" }]}
           >
-            <Input placeholder="输入用户 UUID" />
+            {canFindUser ? <Select
+              showSearch={{ filterOption: false, onSearch: setUserSearch }}
+              placeholder="输入手机号、账号或昵称查询，至少两个字符"
+              loading={users.isFetching}
+              options={users.data?.items.map((user) => ({
+                value: user.id,
+                label: `${user.display_name || user.username} · ${user.phone_e164 ?? user.username}${!user.is_active || user.deleted_at ? "（已停用）" : ""}`,
+                disabled: !user.is_active || !!user.deleted_at,
+              }))}
+              notFoundContent={users.error ? users.error.message : users.isFetching ? "正在查询" : "请输入条件查询用户"}
+            /> : <Input placeholder="输入用户 UUID；手机号查找需要用户读取权限" />}
           </Form.Item>
           <Form.Item name="operation" label="操作类型" rules={[{ required: true }]}>
             <Select
@@ -331,7 +350,7 @@ export default function PointsPage() {
             label="操作原因及核对说明"
             rules={[{ required: true, message: "请输入操作说明以便审计" }]}
           >
-            <Input.TextArea rows={3} placeholder="详细记录授予或冲销原因，用于合规审计" />
+            <RichTextEditor placeholder="记录授予或冲销原因，便于核对" />
           </Form.Item>
         </Form>
       </Modal>

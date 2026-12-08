@@ -56,7 +56,7 @@ export function BrandLogoPicker({
     setUploading(true);
     setError(undefined);
     try {
-      const asset = await adminApi.uploadAsset(file as globalThis.File, "product");
+      const asset = await adminApi.uploadAsset(file as globalThis.File, "product", "logo_icon");
       onChange?.(asset.id, asset.url);
       onSuccess?.(asset);
       message.success("LOGO 图片上传成功");

@@ -22,6 +22,35 @@ class AddressService:
             await self.repository.lock_owner(user_id)
         return AddressRead.model_validate(await self._get(user_id, address_id))
 
+    async def owner_id(self, address_id: UUID) -> UUID:
+        owner = await self.repository.owner_id(address_id)
+        if owner is None:
+            raise AppException(status_code=404, code=ErrorCode.ADDRESS_NOT_FOUND, message="收货地址不存在")
+        return owner
+
+    async def delete_batch(self, targets: list[tuple[UUID, int]]) -> int:
+        owners = {address_id: await self.owner_id(address_id) for address_id, _ in targets}
+        for owner in sorted(set(owners.values())):
+            await self.repository.lock_owner(owner)
+        # Validate every version before deleting; default-address promotion must not change another target revision.
+        defaults: set[UUID] = set()
+        rows = []
+        for address_id, revision in sorted(targets):
+            row = await self._get(owners[address_id], address_id)
+            self._check_revision(row, revision)
+            if row.is_default:
+                defaults.add(row.user_id)
+            rows.append(row)
+        for row in rows:
+            await self.repository.delete(row)
+        for owner in sorted(defaults):
+            remaining = await self.repository.list_for_user(owner)
+            if remaining:
+                remaining[0].is_default = True
+                remaining[0].revision += 1
+        await self.repository.flush()
+        return len(rows)
+
     async def _get(self, user_id: UUID, address_id: UUID) -> UserAddress:
         row = await self.repository.get(user_id, address_id)
         if row is None:

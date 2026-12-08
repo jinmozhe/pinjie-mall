@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isIP } from "node:net";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,13 +11,32 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 function isAllowedRoute(method: string, path: string[]): boolean {
   const route = path.join("/");
-  if (method === "GET" && route === "system/site-profile") return true;
-  if (method === "POST" && /^(auth\/(register|login|refresh|logout)|users\/me\/(password|sessions\/revoke-others))$/.test(route)) return true;
-  if (method === "POST" && route === "assets/upload") return true;
-  if (["GET", "PATCH", "DELETE"].includes(method) && route === "users/me") return true;
+  if (path.some((part) => !/^[a-zA-Z0-9_-]+$/.test(part))) return false;
+  if (method === "GET" && /^(ads\/categories\/[a-z][a-z0-9_-]{1,63}|blocks\/[a-z][a-z0-9_-]{1,63})$/.test(route)) return true;
+  if (method === "GET" && route === "payments/intent") return true;
+  if (method === "GET" && /^(system\/help|distribution\/me\/(profile|wallets|commissions|withdrawals|referrer)|distribution\/me\/wallets\/(commission|consumption)\/ledgers|users\/me\/points(\/ledgers)?)$/.test(route)) return true;
+  if (method === "POST" && route === "distribution/me/referrer") return true;
+  if (method === "POST" && path.length === 3 && path[0] === "order-items" && SESSION_ID.test(path[1] ?? "") && path[2] === "review") return true;
+  if (method === "GET" && path.length === 5 && path[0] === "orders" && SESSION_ID.test(path[1] ?? "") && path[2] === "payment-attempts" && path[3] === "by-request" && SESSION_ID.test(path[4] ?? "")) return true;
+  if (method === "GET" && /^(system\/(site-profile|support)|auth\/web\/capabilities|product-categories|products(\/recommended)?|addresses|cart-items|checkout\/intent|refunds(\/intent)?|orders|users\/me\/(sessions|closure-precheck))$/.test(route)) return true;
+  if (method === "POST" && /^auth\/web\/(sms|login|refresh|logout)$/.test(route)) return true;
+  if (method === "POST" && /^(users\/me\/(avatar-assets|sessions\/(revoke|revocation-status))|addresses|cart-items|orders|checkout\/preview)$/.test(route)) return true;
+  if (["GET", "PATCH"].includes(method) && route === "users/me") return true;
   if (method === "PUT" && route === "users/me/avatar") return true;
-  if (method === "GET" && route === "users/me/sessions") return true;
-  return method === "DELETE" && path.length === 4 && path.slice(0, 3).join("/") === "users/me/sessions" && SESSION_ID.test(path[3] ?? "");
+  if (path.length === 2 && SESSION_ID.test(path[1] ?? "")) {
+    if (path[0] === "products") return method === "GET";
+    if (path[0] === "addresses") return ["PUT", "DELETE"].includes(method);
+    if (path[0] === "orders") return method === "GET";
+    if (path[0] === "refunds") return method === "GET";
+    if (path[0] === "cart-items") return ["PATCH", "DELETE"].includes(method);
+  }
+  if (method === "GET" && path.length === 3 && ["orders", "refunds"].includes(path[0] ?? "") && path[1] === "by-request" && SESSION_ID.test(path[2] ?? "")) return true;
+  if (method === "POST" && path.length === 4 && path[0] === "orders" && SESSION_ID.test(path[1] ?? "") && path[2] === "fulfillment" && path[3] === "confirm-receipt") return true;
+  if (path.length === 3 && path[0] === "orders" && SESSION_ID.test(path[1] ?? "")) {
+    if (method === "POST") return ["cancel", "refunds", "payment-attempts"].includes(path[2] ?? "");
+    if (method === "GET") return ["payment-status", "fulfillment"].includes(path[2] ?? "");
+  }
+  return false;
 }
 
 function webCookies(cookieHeader: string): string {
@@ -67,6 +87,10 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   }
   const target = new URL(`/api/v1/${path.join("/")}${source.search}`, backendURL);
   const headers = new Headers();
+  if (process.env.WEB_TRUST_PROXY_IP === "true") {
+    const clientIp = request.headers.get("x-real-ip");
+    if (clientIp && isIP(clientIp)) headers.set("x-forwarded-for", clientIp);
+  }
   for (const name of FORWARDED_HEADERS) {
     const value = request.headers.get(name);
     if (value) headers.set(name, name === "cookie" ? webCookies(value) : value);
@@ -78,10 +102,12 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
       body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
       cache: "no-store",
       redirect: "manual",
+      signal: globalThis.AbortSignal.timeout(20000),
     };
     if (requestInit.body) requestInit.duplex = "half";
     const response = await fetch(target, requestInit);
     const outgoing = new Headers();
+    outgoing.set("Cache-Control", "no-store");
     for (const name of ["cache-control", "content-type", "retry-after", "x-request-id", "x-trace-id"]) {
       const value = response.headers.get(name);
       if (value) outgoing.set(name, value);

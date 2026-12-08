@@ -16,6 +16,7 @@ import type {
   AssetBulkDeleteIn,
   AssetBulkDeleteResult,
   AssetRead,
+  BodyUploadAssetApiV1AssetsUploadPost,
   BatchActionResult,
   PageResultSessionRead,
   PageResultAdminRead,
@@ -60,10 +61,11 @@ export const adminApi = {
       method: "PATCH",
       body: jsonBody(input),
     }),
-  uploadAsset: (file: globalThis.File, scene: UploadScene = "avatar") => {
+  uploadAsset: (file: globalThis.File, scene: UploadScene = "avatar", profile?: BodyUploadAssetApiV1AssetsUploadPost["image_profile"]) => {
     const body = new globalThis.FormData();
     body.set("file", file);
     body.set("scene", scene);
+    if (profile) body.set("image_profile", profile);
     return apiRequest<AssetRead>("/api/v1/assets/upload", { method: "POST", body });
   },
   assets: ({ page, search, scene, uploaderType }: { page: number; search?: string; scene?: UploadScene; uploaderType?: UploaderType }) => {

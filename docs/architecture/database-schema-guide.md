@@ -1,8 +1,8 @@
 # Pinjie Mall 终极全域数据库字典
 
-> 文档状态：长期目标设计基线；本机开发库与隔离测试库已升级至 `20260923_02`，最新修复的 Backend 动态验证记录见第 13.1 节；真实渠道、小程序和完整运营闭环仍有未完成项；更新日期：2026-09-24。
+> 文档状态：长期目标与当前实现分层登记；本机开发库已升级至 `20261208_01`，历史隔离测试库及动态验证证据见第 13.1 节；本轮应用动态测试、真实渠道及生产未验收；更新日期：2026-12-08。
 >
-> 适用范围：15 个文档业务分组，68 张具名物理表设计，包含共用配置表、存量运费表及已落地的会员资格与积分表。
+> 适用范围：16 个文档业务分组，73 张具名业务表，包含共用配置表、存量运费表、微信持久通知及自营运营内容表。
 >
 > 文档定位：本文件是项目唯一维护的全域目标数据库字典。第 4 章定义字段，第 7 至 12 章定义使用契约与验收，第 13 章登记当前实现差异及演进门禁。表数量随经确认的产品范围演进，不作为固定配额。
 
@@ -13,13 +13,13 @@
 | 覆盖层级 | 本次核对结论 | 可以据此作出的判断 |
 | --- | --- | --- |
 | 两份原稿表名 | 第 4 章各有 65 张实体，共用 `system_settings` 另计，合计 66 张 | 原“50 张”统计错误；模块 06 实为 7 张、模块 15 实为 11 张；配置行不可重复计表 |
-| 本版目标表名 | 原有 66 张全部保留，补齐小程序身份映射和独立详情图片关系，合计 68 张 | 67 张目标运行表与 1 张存量运费表 |
-| 当前仓库表名 | ORM 共 68 张，本版均有字典条目 | 23 张目标新增运行表均已进入源码与 `20260922_01` 至 `20260922_06` 的 Alembic 图；`20260922_07`、`20260923_01` 和 `20260923_02` 继续补齐元数据、接单事件及财务完整性约束；`20260926_01` 新增详情图片关系及图片元数据，已于 2026-09-26 升级至本机开发库 `pinjie_mall_dev` |
+| 本版登记表名 | 原 68 张加微信持久通知、广告分类、广告、内容碎片及资产关系，共 73 张 | 72 张运行表与 1 张保留维护、独立试算的存量运费表 |
+| 当前仓库表名 | ORM 共 73 张，与本机开发库表名一致 | 模型、迁移及完整字段条目均有登记；旧版动态验证不能证明后续新增功能已通过应用测试 |
 | 字段与约束 | 23 张目标新增表及相应既有表改造已有 Model 和迁移；其余现行差异见第 13 章 | 静态清单与迁移图不代表实际数据库结构、并发行为或完整业务验收已经一致 |
-| 运行数据库 | 2026-09-23 本机 `pinjie_mall_dev` 和隔离 `_test` 库已升级至 `20260923_02`，空库、重复升级、恢复演练和 `alembic check` 通过 | 实际证据范围见第 13.1 节，不扩展为生产环境或真实渠道已验证 |
-| 项目闭环 | 主要内部业务已有源码、迁移和接口；真实渠道、小程序认证、常驻调度及部分 Admin 新模型适配尚未完成 | 整个项目尚未实现端到端闭环，表齐全和本地实现均不能代替最新动态验收 |
+| 运行数据库 | 2026-12-08 本机 `pinjie_mall_dev` 为 `20261208_01`，73 张业务表列序、526 行数据摘要及约束索引保留、重复升级和漂移检查通过 | 本轮未升级测试或生产库，未做隔离恢复演练；分版本证据见第 13.1 节 |
+| 项目闭环 | 小程序身份交易、Web 短信与 Native/H5、Admin 运营能力已有源码，真实渠道与常驻调度仍未验收 | 表齐全和本地实现均不能代替完整交易、平台及生产验收 |
 
-15 个分组用于查阅，不等同于 15 个已实现的后端领域。新增领域继续遵守[模块边界](module-boundaries.md)。实现标记中的“目标新增”表示相对原基线新增，不代表尚未实现；是否已有 Model、迁移、业务入口和动态验证须分别读取标记及第 13 章。“现有表”不代表字段与本版完全一致。
+16 个分组用于查阅，不等同于已实现的后端领域数量。新增领域继续遵守[模块边界](module-boundaries.md)。实现标记中的“目标新增”表示相对原基线新增，不代表尚未实现；是否已有 Model、迁移、业务入口和动态验证须分别读取标记及第 13 章。“现有表”不代表字段与本版完全一致。
 
 阅读顺序：第 3 章查表，第 4 章查字段，第 6 章查事实归属，第 7 章查 JSON，第 8 章查状态与流程，第 9 章查事务与恢复，第 10 章查演算，第 11 章查安全，第 12 章查验收，第 13 章查迁移差异。
 
@@ -138,7 +138,7 @@ erDiagram
 
 ## 3. 模块与数据表速查目录
 
-68 张表按以下 15 个文档分组登记。配置物理表只在 07 计数，09 复用其配置行；15 中包含 1 张存量运费表和 5 张已落地的会员资格与积分表，积分消费政策仍属后续范围。
+73 张表按以下 16 个文档分组登记。配置物理表只在 07 计数，09 复用其配置行；15 中包含 1 张存量运费表和 5 张会员资格与积分表，16 为自营运营内容。积分消费政策仍属后续范围。
 
 | 模块序号 | 业务模块 | 表数量 | 包含数据表 | 状态性质 |
 | --- | --- | --- | --- | --- |
@@ -153,10 +153,11 @@ erDiagram
 | 09 | 分销政策与多级分佣矩阵 | 3 | `commission_policies`, `commission_amount_rules`, `commission_distribution_rules`；复用 07 的 `commission_control` 分组 | 阶段 3 后端已实现 |
 | 10 | 独立库存与购物车 | 5 | `inventory_accounts`, `inventory_movements`, `inventory_reservations`, `inventory_reservation_events`, `cart_items` | 核心业务 |
 | 11 | 收货地址与交易订单 | 4 | `user_addresses`, `orders`, `order_items`, `order_events` | 核心业务 |
-| 12 | 支付确认与履约交付 | 4 | `payment_attempts`, `payment_events`, `fulfillments`, `fulfillment_events` | 核心业务 |
+| 12 | 支付确认与履约交付 | 5 | `payment_attempts`, `payment_events`, `fulfillments`, `fulfillment_events`, `wechat_pay_notifications` | 核心业务与持久渠道通知 |
 | 13 | 整单售后与退款执行 | 4 | `refund_requests`, `refund_items`, `refund_attempts`, `refund_events` | 核心业务 |
 | 14 | 分佣事实、追回与双轨钱包 | 5 | `commission_records`, `commission_recoveries`, `wallet_accounts`, `wallet_ledgers`, `withdrawal_requests` | 核心业务 |
 | 15 | 限购控制、异步任务、评价对账与后续扩展 | 11 | `product_purchase_limits`, `product_purchase_records`, `durable_tasks`, `product_reviews`, `reconciliation_records`, `shipping_templates`（存量）, `member_level_conditions`, `membership_qualification_events`, `member_level_events`, `points_accounts`, `points_ledgers` | 已有模型及迁移；常驻调度、有效邀请和积分消费政策仍待专项 |
+| 16 | 自营运营内容 | 4 | `ad_categories`, `ads`, `content_blocks`, `content_block_assets` | 广告投放、受限图文和资产引用；默认空表，运营手工配置 |
 
 ---
 
@@ -174,9 +175,9 @@ erDiagram
 | --- | --- | --- | --- | --- |
 | `id` | UUID | 否 | 应用生成 UUID v7 | 用户主键 |
 | `username` | VARCHAR(50) | 否 | 运营创建或微信建号系统生成 | 规范化独立用户名，全局唯一，与手机号分离 |
-| `phone_e164` | VARCHAR(16) | 是 | 微信可信手机号 code 验证 | 独立 E.164 手机号，全局唯一，软删除不释放占用 |
+| `phone_e164` | VARCHAR(16) | 是 | 微信手机号 code 或腾讯云短信挑战验证 | 独立 E.164 手机号，全局唯一，软删除不释放占用 |
 | `phone_verified_at` | TIMESTAMPTZ | 是 | 服务端当前 UTC 时间 | 平台快速验证时间，不等同实时持号核验 |
-| `phone_verification_source` | VARCHAR(32) | 是 | wechat_phone_quick | 与号码、时间全部为空或全部有效 |
+| `phone_verification_source` | VARCHAR(32) | 是 | `wechat_phone_quick` 或 `tencent_sms` | 与号码、时间全部为空或全部有效；短信来源由 `20261207_01` 扩展约束 |
 | `email` | VARCHAR(320) | 是 | NULL | 可选用户邮箱，全局唯一 |
 | `display_name` | VARCHAR(100) | 是 | NULL | 用户公开昵称 |
 | `avatar` | VARCHAR(500) | 是 | NULL | 头像资源访问 URL 或站内路径 |
@@ -203,9 +204,9 @@ erDiagram
 | `id` | UUID | 否 | 应用生成 UUID v7 | 会话主键 |
 | `user_id` | UUID | 否 | 登录写入 | 外键，关联 `users.id`，RESTRICT |
 | `family_id` | UUID | 否 | 会话初始化生成 | Refresh Token 令牌族标识，用于检测令牌重放攻击 |
-| `credential_profile` | VARCHAR(32) | 否 | 服务端明确写入 | 20261009_01 源码允许 miniapp_bearer 与存量 browser_cookie，分别按准确入口认证；本机开发库已升级 |
+| `credential_profile` | VARCHAR(32) | 否 | 服务端明确写入 | miniapp_bearer 与 browser_cookie，分别用于微信和 Web 短信会话，拒绝混合凭据 |
 | `client_id` | VARCHAR(64) | 否 | 服务端明确写入 | 小程序固定 pinjie-miniapp，Browser 固定 pinjie-web，Profile/client/CSRF 成组约束 |
-| `csrf_digest` | VARCHAR(64) | 是 | 按凭据模式 | 小程序 Bearer 为 NULL；存量 Cookie 必须有摘要，不自动转换会话 |
+| `csrf_digest` | VARCHAR(64) | 是 | 按凭据模式 | 小程序 Bearer 为 NULL；Web Cookie 必须有摘要，不自动转换会话 |
 | `ip_address` | INET | 是 | NULL | 登录客户端 IP 地址 |
 | `user_agent_summary` | VARCHAR(512) | 是 | NULL | 浏览器与系统 UA 摘要 |
 | `device_name` | VARCHAR(100) | 是 | NULL | 设备识别名称 |
@@ -259,7 +260,7 @@ erDiagram
 
 - 约束：`UNIQUE(provider, app_id, subject_id)`、`UNIQUE(user_id, provider, app_id)`；同一微信身份只归属一个商城用户。绑定关系不可由普通资料编辑更换。
 - 首次身份创建与用户创建同事务，竞争由唯一键仲裁；已有密码账户必须先验证原账户再绑定，不能凭相同邮箱、头像、昵称或客户端 OpenID 自动合并。
-- `users.username` 保留非空唯一要求，小程序账户由服务端生成不可冒领的内部账号名；密码为 NULL 时密码认证明确不可用。不存在可用密码且没有已验证外部身份的账户不得进入可登录状态。
+- `users.username` 保留非空唯一要求，微信或短信建号由服务端生成独立内部账号名；密码为 NULL 时密码认证明确不可用。微信登录依赖可信外部身份，Web 登录依赖有效短信挑战及已验证手机号归属；缺少外部身份不阻断合法短信账户，不凭未验证号码自动合并账户。
 - 不存一次性 code、AppSecret、微信 session_key 或 Refresh 明文；内部 Token 继续复用 `user_sessions` 和 `user_refresh_tokens` 的轮换、撤销及重放保护。provider/union_scope_id/union_id 是非唯一查询索引，不自动跨应用归并；未来启用联合身份识别前需要独立唯一归属机制。真实平台验收另行执行。
 
 ### 4.02 管理员与后台 RBAC 权限模块
@@ -482,10 +483,14 @@ erDiagram
 | `file_hash` | VARCHAR(64) | 否 | 计算生成 | SHA-256 内容哈希（固定 64 字符） |
 | `url` | VARCHAR(1000) | 否 | 服务端拼接 | 公开访问 URL 或站内绝对路径 |
 | `scene` | VARCHAR(50) | 否 | 业务声明 | 受控场景（商品轮播、详情及品牌图片均使用 `product`） |
+| `thumb_file_key` | VARCHAR(500) | 是 | 派生缩略图存储键 | 全局唯一，可空；旧图片不自动回填 |
+| `thumb_url` | VARCHAR(1000) | 是 | 服务端生成 | 最长边 480px 以内缩略图地址 |
+| `thumb_size` | BIGINT | 是 | 实际字节数 | 非空时大于 0 |
 | `created_at` | TIMESTAMPTZ | 否 | 应用当前 UTC 时间 | 创建时间 |
 | `updated_at` | TIMESTAMPTZ | 否 | 系统写入 | 最近更新时间 |
 
 - 约束：唯一约束 `UNIQUE(uploader_type, uploader_id, scene, file_hash)` 防止同一主体重复上传相同文件。width、height、frame_count 必须三者同时为空或同时大于 0；历史资产通过显式工具回填，查询不猜测元数据。
+- `uq_assets_thumb_file_key` 保证缩略图键唯一；`ck_assets_thumbnail` 要求三个缩略图字段全空或全有且大小大于 0。`20261207_03` 新增字段，`20261208_01` 将其移至公共时间字段之前；主图和缩略图的文件补偿、引用保护见[资产存储](file-asset-storage.md)。
 
 #### 4.04.2 商品图片关联表 `product_images`
 
@@ -593,12 +598,13 @@ erDiagram
 | --- | --- | --- | --- | --- |
 | `id` | UUID | 否 | 应用生成 UUID v7 | SKU 稳定物理主键，订单与库存的核心引用目标 |
 | `product_id` | UUID | 否 | 所属商品 | 外键，关联 `products.id`，不可跨商品变更 |
+| `image_asset_id` | UUID | 是 | NULL | SKU 专属商品图片；FK assets.id RESTRICT，索引 ix_product_skus_image_asset_id；资产场景及归属由商品服务校验 |
 | `sku_no` | INTEGER | 否 | 系统分配 | 商品内部序号。无规格默认 SKU 固定为 0；多规格实际行大于 0 |
 | `code` | VARCHAR(100) | 否 | 运营填或生成 | 全局唯一商品编码，业务对账与扫码标识 |
 | `specifications` | JSONB | 否 | 默认 `{}` | 规格键值文本快照，例如 `{"颜色":"白色","尺码":"M"}` |
 | `specification_key` | VARCHAR(1000) | 否 | 服务端生成 | 规范化组合唯一键（按属性 UUID 升序拼接），无规格为 `default` |
 | `price` | NUMERIC(15,2) | 否 | 运营录入 | 基础销售价，必须大于等于 0，允许为 0.00，严禁为空 |
-| `cost_price` | NUMERIC(15,2) | 是 | NULL | 商家成本价，仅管理后台可见，未填为 NULL（不当成 0 计算） |
+| `cost_price` | NUMERIC(15,2) | 是 | NULL | 自营采购成本价，仅管理后台可见，未填为 NULL（不当成 0 计算） |
 | `market_price` | NUMERIC(15,2) | 是 | NULL | 划线市场参考价，仅供展示，不参与任何折扣计算 |
 | `wholesale_prices` | JSONB | 否 | `[]` | 批发阶梯数组，单项包含 `min_quantity` 和 `unit_price` |
 | `weight_grams` | INTEGER | 是 | NULL | 单件商品物流克重，实物选填，不参与订单金额运费计算 |
@@ -1197,6 +1203,7 @@ erDiagram
 | `channel_context` | JSONB | 否 | 创建意图固化 | 非秘密商户/应用标识与适配器配置版本，禁止凭据 |
 | `unavailable_reason` | VARCHAR(200) | 是 | NULL | 渠道不可用原因 |
 | `prepay_id` | VARCHAR(128) | 是 | 微信下单返回 | 预支付会话，只向本人生成调起参数，不进入通用后台投影 |
+| `payment_url` | VARCHAR(2048) | 是 | 微信 Native/H5 下单返回 | 本人网页支付地址，配合渠道截止时间使用，不作为已付款证据；`20261207_02` 新增 |
 | `channel_expires_at` | TIMESTAMPTZ | 是 | 原订单截止时间 | 渠道支付窗口 |
 | `submission_started_at` | TIMESTAMPTZ | 是 | 请求领取时间 | 崩溃后先查询原单，禁止立即重复提交 |
 | `close_requested` | BOOLEAN | 否 | false | 已请求关闭渠道支付 |
@@ -1275,6 +1282,25 @@ erDiagram
 - 约束：`UNIQUE(fulfillment_id, revision)`。
 
 ---
+
+#### 4.12.5 微信持久通知表 `wechat_pay_notifications`
+
+实现标记：`20261118_01` 新增，已包含在本机开发库现行迁移中。仅持久保存验签解密后的最小通知事实，业务处理通过可靠任务恢复。
+
+| 字段名 | 数据类型 | 可空 | 默认值/生成方式 | 业务含义与约束规则 |
+| --- | --- | --- | --- | --- |
+| `id` | UUID | 否 | 应用 UUID v7 | 通知记录主键 |
+| `merchant_id` | VARCHAR(32) | 否 | 验证后商户标识 | 与 notification_id 联合唯一 |
+| `notification_id` | VARCHAR(128) | 否 | 微信通知标识 | 重复通知幂等键 |
+| `event_type` | VARCHAR(64) | 否 | 已验证通知 | 支付或退款通知类型 |
+| `payload_hash` | VARCHAR(64) | 否 | 载荷摘要 | 重复通知一致性核对 |
+| `config_version` | VARCHAR(64) | 否 | 渠道配置版本 | 非秘密恢复上下文 |
+| `verified_payload` | JSONB | 否 | 验签解密后的最小事实 | 不保存渠道秘密或原始未验证载荷 |
+| `status` | VARCHAR(16) | 否 | pending | CHECK pending/processed |
+| `created_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 接收时间 |
+| `updated_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 最近处理时间 |
+
+`uq_wechat_pay_notification` 为 `(merchant_id, notification_id)` 唯一约束，`ck_wechat_pay_notification_status` 限制状态。通知持久化成功不等于订单已成交；金额、应用、商户及状态继续由支付领域核验，外部协议与恢复步骤见[微信支付手册](../operations/wechat-pay.md)。
 
 ### 4.13 整单售后与退款模块
 
@@ -1765,14 +1791,94 @@ erDiagram
 
 ---
 
-### 4.16 全表约束、索引与写入归属登记
+### 4.16 自营运营内容模块
+
+四张表由 `20261207_05`、`20261207_06` 新建，默认空表。普通字段默认值由应用提供，不依赖数据库补运营数据；UUID 与时间沿用公共规范。后台按资源权限、CSRF、revision 和审计管理，公开查询过滤启用、排期、受众及目标可见性。
+
+#### 4.16.1 广告分类表 `ad_categories`
+
+| 字段名 | 数据类型 | 可空 | 默认值/生成方式 | 业务含义与约束规则 |
+| --- | --- | --- | --- | --- |
+| `id` | UUID | 否 | 应用 UUID v7 | 分类主键 |
+| `code` | VARCHAR(64) | 否 | 运营录入 | 唯一稳定编码，如 home、mine；匹配 `^[a-z][a-z0-9_-]{1,63}$` |
+| `name` | VARCHAR(100) | 否 | 运营录入 | 去空白后非空 |
+| `description` | VARCHAR(300) | 否 | 空字符串 | 投放位置说明 |
+| `layout_type` | VARCHAR(24) | 否 | carousel | CHECK carousel/single/grid |
+| `max_items` | INTEGER | 否 | 5 | 单次展示上限，1 至 20 |
+| `recommended_width` | INTEGER | 是 | NULL | 建议宽度，非空时大于 0 |
+| `recommended_height` | INTEGER | 是 | NULL | 建议高度，非空时大于 0 |
+| `sort_order` | INTEGER | 是 | NULL | 非负；NULL 排最后，同值按 id 降序 |
+| `is_active` | BOOLEAN | 否 | true | 分类总开关 |
+| `revision` | INTEGER | 否 | 1 | 正整数编辑版本 |
+| `created_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 创建时间 |
+| `updated_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 更新时间 |
+
+唯一约束 `uq_ad_categories_code`；`ck_ad_categories_code/name/layout_type/max_items/rec_width/rec_height/sort/revision` 分别约束上述字段。索引 `ix_ad_categories_active_sort(is_active, sort_order, id)`。存在广告引用时禁止删除分类。
+
+#### 4.16.2 广告内容表 `ads`
+
+| 字段名 | 数据类型 | 可空 | 默认值/生成方式 | 业务含义与约束规则 |
+| --- | --- | --- | --- | --- |
+| `id` | UUID | 否 | 应用 UUID v7 | 广告主键 |
+| `category_id` | UUID | 否 | 运营选择 | FK ad_categories.id RESTRICT |
+| `title` | VARCHAR(120) | 否 | 运营录入 | 去空白后非空 |
+| `subtitle` | VARCHAR(120) | 是 | NULL | 可选副标题 |
+| `image_asset_id` | UUID | 否 | 受控资产 | FK assets.id RESTRICT |
+| `bg_color` | VARCHAR(16) | 是 | NULL | 非空时匹配 #RRGGBB |
+| `link_type` | VARCHAR(24) | 否 | none | CHECK none/product/category/miniapp_page |
+| `target_product_id` | UUID | 是 | NULL | FK products.id RESTRICT，仅商品目标填写 |
+| `target_category_id` | UUID | 是 | NULL | FK product_categories.id RESTRICT，仅分类目标填写 |
+| `link_value` | VARCHAR(500) | 是 | NULL | 白名单内部页面路径，仅 miniapp_page 填写 |
+| `audience_type` | VARCHAR(24) | 否 | all | CHECK all/guest_only/member_only |
+| `starts_at` | TIMESTAMPTZ | 是 | NULL | 空表示立即生效 |
+| `ends_at` | TIMESTAMPTZ | 是 | NULL | 空表示长期；两端均有值时必须晚于开始 |
+| `sort_order` | INTEGER | 是 | NULL | 非负；NULL 排最后，同值按 id 降序 |
+| `is_active` | BOOLEAN | 否 | true | 投放开关 |
+| `remark` | VARCHAR(300) | 否 | 空字符串 | 内部备注，不公开 |
+| `revision` | INTEGER | 否 | 1 | 正整数编辑版本 |
+| `created_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 创建时间 |
+| `updated_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 更新时间 |
+
+`ck_ads_link_target` 强制四类目标互斥：none 全空，product 仅商品 ID，category 仅分类 ID，miniapp_page 仅非空路径。其余 `ck_ads_title/bg_color/link_type/audience_type/schedule_range/sort/revision` 校验相应列。索引为 `ix_ads_category_active_sort(category_id,is_active,sort_order,id)`、`ix_ads_image_asset(image_asset_id)`、两项目标非空部分索引及 `ix_ads_schedule(is_active,starts_at,ends_at)`。Web 将支持的内部目标映射为网页路由，不把任意小程序路径作为 URL 跳转。
+
+#### 4.16.3 内容碎片表 `content_blocks`
+
+| 字段名 | 数据类型 | 可空 | 默认值/生成方式 | 业务含义与约束规则 |
+| --- | --- | --- | --- | --- |
+| `id` | UUID | 否 | 应用 UUID v7 | 碎片主键 |
+| `code` | VARCHAR(64) | 否 | 运营录入 | 全局唯一，服务层创建后锁定；匹配 `^[a-z][a-z0-9_-]{1,63}$` |
+| `name` | VARCHAR(120) | 否 | 运营录入 | 去空白后非空 |
+| `description` | VARCHAR(300) | 否 | 空字符串 | 内部投放说明 |
+| `content_format` | VARCHAR(32) | 否 | block_html_v1 | CHECK 仅允许该格式 |
+| `content_html` | TEXT | 否 | 空字符串 | 服务端净化规范化正文 |
+| `is_active` | BOOLEAN | 否 | true | 启用状态 |
+| `starts_at` | TIMESTAMPTZ | 是 | NULL | 可选开始时间 |
+| `ends_at` | TIMESTAMPTZ | 是 | NULL | 可选结束时间，晚于非空开始时间 |
+| `remark` | VARCHAR(300) | 否 | 空字符串 | 内部备注，不公开 |
+| `revision` | INTEGER | 否 | 1 | 正整数编辑版本 |
+| `created_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 创建时间 |
+| `updated_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 更新时间 |
+
+唯一约束 `uq_content_blocks_code`；`ck_content_blocks_code/name/format/schedule_range/revision` 限制字段。索引 `ix_content_blocks_active_schedule(is_active,starts_at,ends_at)`；HTML 安全和图片引用由服务端净化及事务用例保证，数据库格式标识不能替代净化。
+
+#### 4.16.4 内容资产关系表 `content_block_assets`
+
+| 字段名 | 数据类型 | 可空 | 默认值/生成方式 | 业务含义与约束规则 |
+| --- | --- | --- | --- | --- |
+| `block_id` | UUID | 否 | 内容用例 | 联合主键；FK content_blocks.id CASCADE |
+| `asset_id` | UUID | 否 | 正文受控图片解析 | 联合主键；FK assets.id RESTRICT |
+| `created_at` | TIMESTAMPTZ | 否 | 应用当前 UTC | 关系创建时间 |
+
+保留 `(block_id,asset_id)` 联合主键，不新增代理 ID。索引 `ix_content_block_assets_asset_id` 支持反向引用核对；正文更新与引用集合变更同事务，删除碎片级联删除关系，仍被引用的资产禁止删除。
+
+### 4.17 全表约束、索引与写入归属登记
 
 以下是第 4 章字段定义的组成部分，均为目标约束。现行数据库的约束名称和实现差异以 Model/Alembic 为证据；不能把本表当作已执行 DDL。U 表示唯一键，FK 表示外键，CK 表示行内检查。跨行/跨表条件由同事务领域服务校验，不能放进普通 CHECK 冒充数据库已保证。
 
 | 表或明确表组 | 唯一、外键与检查 | 查询索引及写入约束 |
 | --- | --- | --- |
 | users | U(username)、U(email)；credential_version >= 1；软删除三字段全空或全有；删除类型受控 | (is_active,id)、deleted_at；auth/users 写入；密码为空时禁用密码认证 |
-| user_sessions、admin_sessions | FK 主体 RESTRICT；idle_expires_at <= absolute_expires_at；有效期限、撤销时间成组校验 | (主体ID,revoked_at,absolute_expires_at)、family_id；认证领域写入；Admin 仅 browser_cookie，目标 C 端 miniapp_bearer |
+| user_sessions、admin_sessions | FK 主体 RESTRICT；idle_expires_at <= absolute_expires_at；有效期限、撤销时间成组校验 | (主体ID,revoked_at,absolute_expires_at)、family_id；Admin browser_cookie；消费者分别使用 miniapp_bearer/pinjie-miniapp 与 browser_cookie/pinjie-web |
 | user_refresh_tokens、admin_refresh_tokens | U(token_digest)；FK(session_id) CASCADE；replaced_by_id 自引用 SET NULL；expires_at > issued_at | (session_id,consumed_at,revoked_at)；单次消费、同会话轮换由锁与服务验证 |
 | user_external_identities | U(provider,app_id,subject_id)、U(user_id,provider,app_id)；FK user RESTRICT | user_id；受控建号与绑定；不按 UnionID 自动合并 |
 | admins、roles、permissions | 各自 U(username/code)；管理员 credential_version >= 1；权限目录固定由源码同步 | admins(is_active,id)；最后超级管理员和权限管理由事务保护 |
@@ -1834,6 +1940,8 @@ erDiagram
 | member_level_events | U(idempotency_key)、U(user_id,profile_revision)；FK 用户、前后等级及人工操作者 | (user_id,id)；与档案 revision 同事务；条件快照不可变 |
 | points_accounts | U(user_id)、FK 用户；三项积分非负，revision > 0 | user_id；积分不是人民币钱包 |
 | points_ledgers | U(idempotency_key)；FK 账户及原冲销流水；至少一个增量非零；冲销不得跨账户或超过原可冲销额 | (account_id,id)；只追加；到期批次、兑换及积分入金政策未启用，不用此表假装已有完整积分系统 |
+
+运营四表的完整约束、索引及写入归属见第 4.16 节，微信通知见第 4.12.5 节。新增缩略图、SKU 图片与网页支付字段见对应表条目，不另建重复定义。
 
 通用实施要求：
 
@@ -1903,7 +2011,7 @@ erDiagram
 
 | setting_group | 当前状态 | setting_value 的全部顶层键 | 初始化与失败边界 |
 | --- | --- | --- | --- |
-| site | 现有 | name、logo、title、keywords、description | 保留原迁移值与强类型约束，不因 Web 冻结删除用户配置 |
+| site | 现有 | name、logo、title、keywords、description | 保留原迁移值与强类型约束，由 Web 和小程序消费 |
 | registration | 现有 | enabled | 严格布尔，原始密码注册开关；不自动作为小程序首次建号许可 |
 | miniapp_registration | 目标新增 | schema_version、enabled | schema_version=1，enabled=false；只控制首次建号，已绑定用户正常登录不被关停 |
 | order_shipping | 目标新增 | schema_version、region_level、default_rule、region_rules | 版本 1、省级；迁移显式配置，不能在缺行时默认包邮 |
@@ -2369,7 +2477,7 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 | DB-02 | 全字段/约束核对 | 类型、长度、精度、可空、PK/FK/UNIQUE/CHECK、默认来源、索引、注释逐项比对；无隐形 JSON 字段 |
 | DB-03 | 无密码微信建号 | 并发同 OpenID 只一个用户映射；无密码不伪造密码；关闭首次建号不影响已绑定登录 |
 | DB-04 | 会话与主体安全 | Cookie/Bearer 不串用、Refresh 单次消费/重放撤销、停用后拒绝写、跨用户引用拒绝 |
-| DB-05 | 公共配置完整性 | 五个分组缺行、未知版本、类型错误明确失败；旧 site/registration 保持可读，Web 保持冻结 |
+| DB-05 | 公共配置完整性 | 五个分组缺行、未知版本、类型错误明确失败；site/registration 保持可读，Web 短信建号使用独立环境开关 |
 | DB-06 | 分类并发换父 | A→B 与 B→A 竞争至少一个拒绝，整树不超三级 |
 | DB-07 | 规格集合与归属 | 默认/实际互斥，只有一实际行仍为多规格；跨商品/跨属性候选被拒；同组合并发唯一 |
 | DB-08 | 采用版本 | 公共名称/类型变更不破坏历史采用；描述值随采用版本保留；自定义身份不靠文字猜测 |
@@ -2412,25 +2520,28 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 
 ### 13.1 当前源码及迁移盘点
 
-盘点基于 `app/db/models` 的显式列、继承字段及两张关联表，并核对 Alembic 建表与后继变更；当前源码共 69 张。Alembic 自身版本表 `alembic_version` 属于迁移工具元数据，不计入业务实体数。
+盘点基于 `app/db/models` 的显式列、继承字段及关联表，并核对 Alembic 建表与后继变更；当前源码共 73 张。Alembic 自身版本表 `alembic_version` 属于迁移工具元数据，不计入业务实体数。
 
 | 证据范围 | 已确认事实 | 不能据此推断 |
 | --- | --- | --- |
-| 当前源码与迁移图 | 69 张业务表均有模型，源码 head 为 `20261120_01`；本机开发库已包含微信支付及首页推荐结构，并完成公共列序重排 | 测试或生产库已升级，或新增资金/并发及业务验收通过 |
+| 当前源码与迁移图 | 73 张业务表均有模型，源码及本机开发库 head 为 `20261208_01`；包含微信支付、首页推荐、短信手机号来源、网页支付链接、缩略图、SKU 图片及四张运营表 | 测试或生产库已升级，或新增资金/并发及业务验收通过 |
+| 2026-12-08 整合核查修复 | 前向迁移重排 assets、payment_attempts、product_skus；73 张业务表的 526 行摘要一致，约束索引及元数据保留，公共列序、重复升级、alembic check 和 109 项权限目录核验通过；新备份和证据见[整合计划](../../plans/2026-12-07_自营商城多端整合计划.md) | 空库、downgrade、隔离恢复、应用测试或真实渠道通过 |
 | 2026-11-20 公共列序迁移 | 本机开发库从 `20261119_01` 升至 `20261120_01`，48 张表重排，69 张业务表列序核验通过；513 行数据完整摘要一致，1105 项约束与 238 个索引保留，重复升级及 `alembic check` 通过；加密备份与详细结果见[字段顺序计划](../../plans/2026-11-20_数据库字段顺序统一计划.md) | 空库升级、downgrade、隔离恢复演练、应用动态测试或其他环境通过 |
 | 2026-09-22 历史动态验证 | [迁移与动态验证记录](../../plans/2026-09-22_后端目标模型开发库迁移与动态验证计划.md)确认本机开发库和隔离 `_test` 库升至 `20260922_07`，空库、重复升级、恢复演练、`alembic check` 和 398 项 Backend pytest 通过，覆盖率为 90.00% | 后续修改已通过相同测试，或生产、真实渠道已验证 |
 | 2026-10-13 全库漂移检查 | 首次检查发现分类图标索引模型漂移；模型对齐既有 ix_product_categories_icon 非空部分索引后，`alembic check` 复验通过，名称/列/条件/有效状态另行只读核实；数据库仍为 20261013_01，详见[手机号专项计划](../../plans/2026-10-13_小程序手机号统一登录与第三方身份接入计划.md) | 其他环境结构一致，或手机号业务已完成动态验证 |
 | 2026-09-23 符合性修复 | [阶段 A 至 F 修复记录](../../plans/2026-09-23_后端数据规划符合性分阶段修复计划.md)确认当时本地实现及适用轻量门禁完成，新增两项迁移；当时未运行重型验证，后续执行结果由下列专项记录 | 仅凭当时轻量门禁推断迁移和动态测试通过 |
 | 2026-09-23 本机迁移 | [最新修复迁移与动态验收记录](../../plans/2026-09-23_后端最新修复迁移与动态验收计划.md)确认开发库和隔离测试库升至 `20260923_02`，已有库、空库、重复升级、恢复及无漂移检查通过；67 张业务表，1075 个约束且均已验证，迁移前后行数与未改造表摘要一致 | 其他环境已升级，或迁移能自动解释未知历史财务事实 |
-| 当前数据库与运行环境 | 本次实测为本机 PostgreSQL 18.1、Python 3.14.6 和 Redis；测试连接隔离 `_test` 库与 Redis 15，实际测试结果见专项计划 | 常驻任务、真实渠道、小程序和生产部署已验证 |
+| 历史动态验证环境 | 历史专项使用本机 PostgreSQL、Python 和 Redis；测试连接隔离 `_test` 库与 Redis 15，版本及实际测试结果以各专项计划为准 | 本轮执行过相同测试，或常驻任务、真实渠道及生产已验证 |
 
 | Model 源文件 | 表数 | 当前登记表 |
 | --- | --- | --- |
 | [address.py](../../apps/backend/app/db/models/address.py) | 1 | `user_addresses` |
+| [advertising.py](../../apps/backend/app/db/models/advertising.py) | 2 | `ad_categories`、`ads` |
 | [asset.py](../../apps/backend/app/db/models/asset.py) | 1 | `assets` |
 | [cart.py](../../apps/backend/app/db/models/cart.py) | 1 | `cart_items` |
 | [catalog.py](../../apps/backend/app/db/models/catalog.py) | 8 | `brands`、`category_spec_attributes`、`product_attribute_values`、`product_sku_spec_values`、`product_spec_attributes`、`product_spec_values`、`spec_attribute_values`、`spec_attributes` |
 | [commerce_lifecycle.py](../../apps/backend/app/db/models/commerce_lifecycle.py) | 11 | `fulfillment_events`、`fulfillments`、`payment_attempts`、`payment_events`、`product_reviews`、`reconciliation_records`、`refund_attempts`、`refund_events`、`refund_items`、`refund_requests`、`wechat_pay_notifications` |
+| [content_block.py](../../apps/backend/app/db/models/content_block.py) | 2 | `content_blocks`、`content_block_assets` |
 | [distribution.py](../../apps/backend/app/db/models/distribution.py) | 17 | `commission_amount_rules`、`commission_distribution_rules`、`commission_policies`、`commission_records`、`commission_recoveries`、`durable_tasks`、`member_level_conditions`、`member_level_events`、`member_levels`、`member_price_rules`、`member_profiles`、`membership_qualification_events`、`points_accounts`、`points_ledgers`、`wallet_accounts`、`wallet_ledgers`、`withdrawal_requests` |
 | [identity.py](../../apps/backend/app/db/models/identity.py) | 14 | `admin_refresh_tokens`、`admin_roles`、`admin_sessions`、`admins`、`audit_events`、`permissions`、`request_logs`、`role_permissions`、`roles`、`security_login_events`、`user_external_identities`、`user_refresh_tokens`、`user_sessions`、`users` |
 | [inventory.py](../../apps/backend/app/db/models/inventory.py) | 2 | `inventory_accounts`、`inventory_movements` |
@@ -2441,7 +2552,7 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 | [shipping.py](../../apps/backend/app/db/models/shipping.py) | 1 | `shipping_templates` |
 | [system_setting.py](../../apps/backend/app/db/models/system_setting.py) | 1 | `system_settings` |
 
-原目标新增运行表为 23 张，均已有源码和迁移；2026-09-26 新增详情图片关系后共 68 张，2026-11-18 微信持久通知再新增一张，当前总登记 69 张。`shipping_templates` 单独列为存量，目标运行范围为 68 张。历史完整动态验证仍只覆盖当时 67 张；2026-10-13 的迁移和只读核实覆盖当时 68 张业务表及版本表。微信迁移及新增业务动态验收未执行。
+原目标新增运行表为 23 张，均已有源码和迁移；2026-09-26 新增详情图片关系后共 68 张，2026-11-18 新增微信持久通知，2026-12-07 新增四张运营表，当前总登记 73 张。`shipping_templates` 单独列为存量，其他运行表为 72 张。历史完整动态验证仍只覆盖当时 67 张；2026-10-13 的迁移核实覆盖当时 68 张。当前开发库迁移及数据核验覆盖 73 张，新增业务动态验收未执行。
 
 ### 13.2 现行字段的保留、迁移与退役映射
 
@@ -2449,7 +2560,7 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 
 | 字段/机制 | 当前源码及迁移事实 | 生效边界或剩余处理 |
 | --- | --- | --- |
-| products.shipping_template_id | 本机开发库的 `20260922_01` 已删除该列 | 商品不再绑定运费模板；新订单使用平台统一运费配置，旧运费模板试算入口继续返回 `503 / COMMERCE_UPGRADE_REQUIRED` |
+| products.shipping_template_id | 本机开发库的 `20260922_01` 已删除该列 | 商品不再绑定运费模板；新订单使用平台统一运费配置，管理端旧模板仅独立试算，不进入订单报价 |
 | member_profiles.level_code | `20260922_02` 已删除，当前使用可空 level_id 与 level_changed_at | 无等级不伪造付费资格；等级历史由 member_level_events 保存 |
 | orders.payment_reference | `20260922_04` 已删除，当前使用 accepted_payment_attempt_id/zero_confirmation_id 与 settlement_kind | 区分渠道和零额成交；阶段 E 同订单支付归属约束已在本机两库迁移生效 |
 | orders.shipping_snapshot | 当前 ORM 与 `20260922_04` 约束为 JSONB object，新单保存版本化平台运费决策快照 | 已有数组快照的环境必须先核验旧数据并采用经确认的迁移方案，不能直接覆写历史金额 |

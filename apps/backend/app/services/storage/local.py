@@ -10,8 +10,8 @@ import zipfile
 from pathlib import Path
 from typing import BinaryIO
 
-from .base import StagedDeletion, StagedFile
-from .images import ImageMetadata, inspect_image_bytes
+from .base import StagedDeletion, StagedFile, StagedThumbnail
+from .images import ImageMetadata, inspect_image_bytes, process_image_bytes
 
 _CHUNK_SIZE = 64 * 1024
 _IMAGE_DECODE_CONCURRENCY = 1
@@ -55,22 +55,40 @@ class LocalStorageProvider:
         self._image_decode_semaphore = asyncio.Semaphore(_IMAGE_DECODE_CONCURRENCY)
 
     async def stage(
-        self, source: BinaryIO, *, extension: str, max_bytes: int, inspect_image: bool = False
+        self,
+        source: BinaryIO,
+        *,
+        extension: str,
+        max_bytes: int,
+        inspect_image: bool = False,
+        image_profile: str | None = None,
     ) -> StagedFile:
-        if not inspect_image:
+        if not inspect_image and image_profile is None:
             return await self._stage(source, extension=extension, max_bytes=max_bytes, inspect_image=False)
         try:
             await asyncio.wait_for(self._image_decode_semaphore.acquire(), timeout=_IMAGE_DECODE_QUEUE_TIMEOUT_SECONDS)
         except TimeoutError as exc:
             raise ValueError("image_decode_busy") from exc
         try:
-            return await self._stage(source, extension=extension, max_bytes=max_bytes, inspect_image=True)
+            return await self._stage(
+                source, extension=extension, max_bytes=max_bytes, inspect_image=True, image_profile=image_profile
+            )
         finally:
             self._image_decode_semaphore.release()
 
-    async def _stage(self, source: BinaryIO, *, extension: str, max_bytes: int, inspect_image: bool) -> StagedFile:
+    async def _stage(
+        self,
+        source: BinaryIO,
+        *,
+        extension: str,
+        max_bytes: int,
+        inspect_image: bool,
+        image_profile: str | None = None,
+    ) -> StagedFile:
         async with self._semaphore:
-            task = asyncio.create_task(asyncio.to_thread(self._stage_sync, source, extension, max_bytes, inspect_image))
+            task = asyncio.create_task(
+                asyncio.to_thread(self._stage_sync, source, extension, max_bytes, inspect_image, image_profile)
+            )
             try:
                 return await asyncio.shield(task)
             except asyncio.CancelledError:
@@ -80,9 +98,18 @@ class LocalStorageProvider:
                 except Exception:
                     raise
                 await asyncio.to_thread(Path(staged.token).unlink, missing_ok=True)
+                if staged.thumbnail:
+                    await asyncio.to_thread(Path(staged.thumbnail.token).unlink, missing_ok=True)
                 raise
 
-    def _stage_sync(self, source: BinaryIO, extension: str, max_bytes: int, inspect_image: bool = False) -> StagedFile:
+    def _stage_sync(
+        self,
+        source: BinaryIO,
+        extension: str,
+        max_bytes: int,
+        inspect_image: bool = False,
+        image_profile: str | None = None,
+    ) -> StagedFile:
         staging_root = self._root.parent / f".{self._root.name}-staging"
         staging_root.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()
@@ -90,6 +117,7 @@ class LocalStorageProvider:
         header = bytearray()
         descriptor, raw_path = tempfile.mkstemp(prefix="upload-", dir=staging_root)
         path = Path(raw_path)
+        thumbnail_path: Path | None = None
         try:
             with os.fdopen(descriptor, "wb") as target:
                 while chunk := source.read(_CHUNK_SIZE):
@@ -107,12 +135,44 @@ class LocalStorageProvider:
             mime_type = _detected_mime(bytes(header), path, extension)
             if mime_type is None:
                 raise ValueError("file_type_mismatch")
-            image = inspect_image_bytes(path.read_bytes(), mime_type) if inspect_image else None
+            thumbnail = None
+            image: ImageMetadata | None
+            if image_profile:
+                processed = process_image_bytes(path.read_bytes(), mime_type, image_profile)
+                primary = processed.primary
+                with path.open("wb") as target:
+                    target.write(primary.payload)
+                    target.flush()
+                    os.fsync(target.fileno())
+                size, mime_type, extension = len(primary.payload), "image/webp", "webp"
+                digest = hashlib.sha256(primary.payload)
+                image = ImageMetadata(primary.width, primary.height, 1)
+                if processed.thumbnail:
+                    variant = processed.thumbnail
+                    descriptor, raw_thumb = tempfile.mkstemp(prefix="thumbnail-", dir=staging_root)
+                    thumbnail_path = Path(raw_thumb)
+                    with os.fdopen(descriptor, "wb") as target:
+                        target.write(variant.payload)
+                        target.flush()
+                        os.fsync(target.fileno())
+                    thumbnail = StagedThumbnail(
+                        str(thumbnail_path), len(variant.payload), variant.width, variant.height
+                    )
+            else:
+                image = inspect_image_bytes(path.read_bytes(), mime_type) if inspect_image else None
             return StagedFile(
-                token=str(path), file_size=size, file_hash=digest.hexdigest(), mime_type=mime_type, image=image
+                token=str(path),
+                file_size=size,
+                file_hash=digest.hexdigest(),
+                mime_type=mime_type,
+                image=image,
+                extension=extension,
+                thumbnail=thumbnail,
             )
         except BaseException:
             path.unlink(missing_ok=True)
+            if thumbnail_path:
+                thumbnail_path.unlink(missing_ok=True)
             raise
 
     async def inspect_image(
@@ -144,18 +204,36 @@ class LocalStorageProvider:
             raise ValueError("image_hash_mismatch")
         return inspect_image_bytes(payload, mime_type)
 
-    async def commit(self, staged: StagedFile, *, file_key: str) -> None:
+    async def commit(self, staged: StagedFile, *, file_key: str, thumb_file_key: str | None = None) -> None:
         async with self._semaphore:
-            await asyncio.to_thread(self._commit_sync, staged, file_key)
+            task = asyncio.create_task(asyncio.to_thread(self._commit_sync, staged, file_key, thumb_file_key))
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError:
+                await self._settle(task)
+                raise
 
-    def _commit_sync(self, staged: StagedFile, file_key: str) -> None:
+    def _commit_sync(self, staged: StagedFile, file_key: str, thumb_file_key: str | None = None) -> None:
         target = self._safe_path(file_key)
         target.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(staged.token, target)
+        thumbnail = self._safe_path(thumb_file_key) if thumb_file_key else None
+        if bool(staged.thumbnail) != bool(thumbnail):
+            raise ValueError("thumbnail key does not match staged image")
+        if staged.thumbnail and thumbnail:
+            thumbnail.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(staged.thumbnail.token, thumbnail)
+        try:
+            os.replace(staged.token, target)
+        except BaseException:
+            if thumbnail:
+                thumbnail.unlink(missing_ok=True)
+            raise
 
     async def discard(self, staged: StagedFile) -> None:
         async with self._semaphore:
             await asyncio.to_thread(Path(staged.token).unlink, missing_ok=True)
+            if staged.thumbnail:
+                await asyncio.to_thread(Path(staged.thumbnail.token).unlink, missing_ok=True)
 
     async def exists(self, file_key: str) -> bool:
         async with self._semaphore:

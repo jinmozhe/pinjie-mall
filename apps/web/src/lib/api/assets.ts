@@ -1,18 +1,18 @@
 "use client";
 
-import type { AssetRead, UploadScene } from "@pinjie/api-client";
+import type { ConsumerAvatarAssetRead, UploadScene } from "@pinjie/api-client";
 
 import { webRequest } from "./http";
 
 export function uploadAsset(
   file: globalThis.File,
-  scene: UploadScene = "attachment",
+  scene: UploadScene = "avatar",
   signal?: globalThis.AbortSignal,
-): Promise<AssetRead> {
+): Promise<ConsumerAvatarAssetRead> {
+  if (scene !== "avatar") return Promise.reject(new Error("消费者网页仅支持上传本人头像"));
   const body = new FormData();
   body.set("file", file);
-  body.set("scene", scene);
-  return webRequest<AssetRead>("/api/v1/assets/upload", { method: "POST", body }, true, signal);
+  return webRequest<ConsumerAvatarAssetRead>("/api/v1/users/me/avatar-assets", { method: "POST", body }, true, signal);
 }
 
 export const assetApi = { upload: uploadAsset };

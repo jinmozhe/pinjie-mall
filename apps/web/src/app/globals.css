@@ -14,6 +14,51 @@
   font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
 }
 
+.shop-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 22px max(20px, calc((100% - 1200px) / 2)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.shop-header .wordmark, .shop-header nav, .shop-header nav a { display: flex; align-items: center; gap: 10px; }
+.shop-header nav { gap: 24px; flex-wrap: wrap; }
+.shop-header a { text-decoration: none; }
+.shop-container { max-width: 1240px; padding: 30px 20px 60px; margin: auto; min-height: 70vh; }
+.shop-container h1 { font-size: 30px; margin: 8px 0 26px; }
+.shop-container h2 { font-size: 20px; }
+.shop-panel { padding: 24px; margin: 20px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
+.shop-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.shop-grow { flex: 1; min-width: 120px; }
+.shop-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+.shop-filters input { flex: 1; min-width: 180px; }
+.shop-container input:not([type=checkbox]), .shop-container select { padding: 11px 12px; border: 1px solid var(--line); background: white; border-radius: 6px; max-width: 100%; }
+.shop-container button:not(.primary-action):not(.secondary-action) { padding: 9px 14px; border: 1px solid var(--line); border-radius: 6px; background: white; cursor: pointer; }
+.shop-container button:disabled { opacity: .5; cursor: not-allowed; }
+.shop-container .settings-form { max-width: 640px; }
+.shop-container .settings-form input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; }
+.shop-intro { padding: 24px 0 40px; }
+.shop-intro p { font-size: 24px; color: var(--muted); }
+.product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.product-card { text-decoration: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: white; }
+.product-cover { position: relative; aspect-ratio: 1; background: #ecefeb; display: grid; place-items: center; }
+.product-cover img { object-fit: contain; }
+.product-card h2 { margin: 18px 16px 12px; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+.product-price { color: var(--accent); font-size: 24px; font-weight: 700; }
+.product-card .product-price { margin: 14px 16px 20px; font-size: 21px; }
+.shop-pagination, .quantity-control { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 24px 0; }
+.product-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.product-detail .shop-panel { display: grid; gap: 16px; margin-top: 0; }
+.product-gallery { display: grid; gap: 16px; }
+.detail-image { width: 100%; height: auto; display: block; }
+.product-description { overflow-wrap: anywhere; line-height: 1.8; }
+.shop-footer { padding: 30px 20px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
+.muted { color: var(--muted); font-size: 14px; line-height: 1.6; }
+@media (max-width: 900px) { .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .product-detail { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .shop-panel { padding: 16px; }
+  .shop-header nav { gap: 14px; font-size: 14px; }
+  .shop-container { padding: 20px 14px 40px; }
+  .product-card h2 { margin: 12px; font-size: 15px; }
+  .product-card .product-price { margin: 12px; font-size: 18px; }
+}
+
 * { box-sizing: border-box; }
 html { min-width: 320px; background: var(--paper); }
 body { min-width: 320px; margin: 0; }
@@ -179,3 +224,7 @@ a { color: inherit; }
   aspect-ratio: 1;
   border-radius: 50%;
 }
+.store-ads { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; margin-block: 1rem; }
+.store-ads > * { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
+.store-ads-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.content-block img { max-width: 100%; height: auto; }

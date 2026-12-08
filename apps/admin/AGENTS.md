@@ -4,7 +4,7 @@
 
 - 本文件适用于 `apps/admin/**`，并继承仓库根 `AGENTS.md`。
 - Admin 是 B 端管理工具，采用官方 Ant Design Pro v6 的 Umi Max、React、TypeScript、Ant Design 6、ProComponents、TanStack Query 技术体系。路由、布局、权限和运行时配置由 Umi Max 管理。
-- 本项目不需要 Web 端，C 端采用小程序端；前阶段聚焦 Backend 与 Admin。界面应紧凑、稳定、工作导向，优先支持扫描、筛选、比较和重复操作。
+- 自营商城，无商家及物业。Web/小程序共享后端；Admin 保持紧凑，支持筛选、比较和重复操作。
 
 ## 目录与状态边界
 

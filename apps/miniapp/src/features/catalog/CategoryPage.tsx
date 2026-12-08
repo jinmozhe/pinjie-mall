@@ -2,20 +2,22 @@ import { useState } from 'react'
 import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components'
 import { useQuery } from '@tanstack/react-query'
-import type { ResponseModelListCategoryRead } from '@pinjie/api-client'
+import type { ResponseModelListCategoryRead, PublicProductsApiV1ProductsGetData } from '@pinjie/api-client'
 import { Icon } from '@/components/Icon'
 import { QueryState } from '@/components/QueryState'
 import { getPublic } from '@/lib/api'
 import { queryClient } from '@/lib/query'
 import { CategoryProducts } from './CategoryProducts'
 import { categoryPath } from './domain'
-import { takePendingCategorySelection } from './navigation'
+import { takeCatalogIntent } from '@/lib/catalog-navigation'
 
 export function CategoryPage({ initialCategory }: { initialCategory?: string }) {
   const [visible, setVisible] = useState(true)
-  const [selected, setSelected] = useState(() => takePendingCategorySelection() ?? initialCategory)
-  const [draft, setDraft] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const [initialIntent] = useState(takeCatalogIntent)
+  const [selected, setSelected] = useState(initialIntent?.categoryId ?? initialCategory)
+  const [draft, setDraft] = useState(initialIntent?.keyword ?? '')
+  const [keyword, setKeyword] = useState(initialIntent?.keyword ?? '')
+  const [sort, setSort] = useState<NonNullable<PublicProductsApiV1ProductsGetData['query']>['sort']>()
   const [revision, setRevision] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const categories = useQuery({
@@ -25,11 +27,11 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
   })
   useDidShow(() => {
     setVisible(true)
-    const pending = takePendingCategorySelection()
+    const pending = takeCatalogIntent()
     if (pending !== undefined) {
-      setSelected(pending)
-      setDraft('')
-      setKeyword('')
+      setSelected(pending.categoryId)
+      setDraft(pending.keyword)
+      setKeyword(pending.keyword)
       setRevision((value) => value + 1)
     }
   })
@@ -66,6 +68,11 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
   }
 
   const filters = <>
+    <View className='category-subnav-items'>
+      <Button className={`category-filter ${!sort ? 'is-selected' : ''}`} onClick={() => setSort(undefined)}>综合</Button>
+      <Button className={`category-filter ${sort === 'price_asc' ? 'is-selected' : ''}`} onClick={() => setSort('price_asc')}>价格升序</Button>
+      <Button className={`category-filter ${sort === 'price_desc' ? 'is-selected' : ''}`} onClick={() => setSort('price_desc')}>价格降序</Button>
+    </View>
     {children.length > 0 && <ScrollView scrollX className='category-subnav' scrollIntoView={`subcategory-${second?.id ?? 'all'}`}>
       <View className='category-subnav-items'>
         <Button id='subcategory-all' className={`category-filter ${!second ? 'is-selected' : ''}`} ariaLabel={`${root.name}全部商品`} onClick={() => setSelected(root.id)}>全部</Button>
@@ -106,8 +113,8 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
         </ScrollView>
         <View className='category-main'>
           {missing ? <QueryState title='该分类已不可用' detail='分类可能已停用，请选择其他分类。' retry={() => setSelected(undefined)} /> : <CategoryProducts
-            key={JSON.stringify([selected, keyword, revision])}
-            categoryId={selected} keyword={keyword} scope={scope} visible={visible} revision={revision}
+            key={JSON.stringify([selected, keyword, sort, revision])}
+            categoryId={selected} keyword={keyword} sort={sort} scope={scope} visible={visible} revision={revision}
             filters={filters} refreshing={refreshing} onRefresh={() => { void refresh() }}
             clearSearch={() => submitSearch('')} searchAll={() => { setDraft(keyword); setSelected(undefined) }}
           />}

@@ -146,7 +146,7 @@ function DetailContent({ product, visible }: { product: PublicProductDetailRead;
     <View className='detail-actions trade-row'><Button fill='outline' disabled={!canSell || action.isPending} onClick={() => begin('cart')}>加入购物车</Button><Button type='primary' disabled={!canSell || action.isPending} onClick={() => begin('buy')}>立即购买</Button></View>
     <Popup className='sku-popup' visible={open} position='bottom' round closeable onClose={() => setOpen(false)} style={{ height: '80vh' }}>
       <View className='sku-sheet'>
-        <View className='sku-header'><ProductImage url={product.images[0]} /><View><View className='price'>{price}</View><View className='sku-name'>{product.name}</View></View></View>
+        <View className='sku-header'><ProductImage url={selectedSku?.thumb_url ?? selectedSku?.image_url ?? product.images[0]} /><View><View className='price'>{price}</View><View className='sku-name'>{product.name}</View></View></View>
         <ScrollView scrollY className='sku-scroll'>
           {!groups.length && <View className='note'>默认规格</View>}
           {groups.map((group) => <View key={group.name}>

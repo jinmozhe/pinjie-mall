@@ -1,6 +1,7 @@
 """SQLAlchemy model base types."""
 
 from .address import UserAddress
+from .advertising import Ad, AdCategory
 from .asset import Asset
 from .base import Base, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from .cart import CartItem
@@ -27,6 +28,7 @@ from .commerce_lifecycle import (
     RefundRequest,
     WechatPayNotification,
 )
+from .content_block import ContentBlock, ContentBlockAsset
 from .distribution import (
     CommissionAmountRule,
     CommissionDistributionRule,
@@ -71,6 +73,10 @@ from .shipping import ShippingTemplate
 from .system_setting import SystemSetting
 
 __all__ = [
+    "Ad",
+    "AdCategory",
+    "ContentBlock",
+    "ContentBlockAsset",
     "Brand",
     "CategorySpecAttribute",
     "ProductAttributeValue",

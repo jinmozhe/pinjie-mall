@@ -25,6 +25,18 @@ export default [
     ],
   },
   {
+    path: "/content",
+    name: "内容运营",
+    icon: "NotificationOutlined",
+    access: "canContent",
+    routes: [
+      { path: "/content", redirect: "/content/ads" },
+      { path: "/content/ads", name: "广告管理", component: "../features/advertising/AdsPage", access: "canAds" },
+      { path: "/content/ad-categories", name: "广告分类", component: "../features/advertising/AdCategoriesPage", access: "canAds" },
+      { path: "/content/blocks", name: "内容碎片", component: "../features/content-blocks/ContentBlocksPage", access: "canBlocks" },
+    ],
+  },
+  {
     path: "/trade",
     name: "交易中心",
     icon: "ShoppingCartOutlined",
@@ -43,6 +55,7 @@ export default [
     routes: [
       { path: "/membership", redirect: "/membership/users" },
       { path: "/membership/users", name: "用户管理", component: "../features/users/UsersPage", access: "canUsers" },
+      { path: "/membership/addresses", name: "用户收货地址", component: "../features/users/UserAddressesPage", access: "canUserAddresses" },
       { path: "/membership/members", name: "会员档案", component: "../features/membership/MembersPage", access: "canMembers" },
       { path: "/membership/levels", name: "会员等级", component: "../features/membership/MemberLevelsPage", access: "canMemberLevels" },
       { path: "/membership/prices", name: "会员价格", component: "../features/membership/MemberPricesPage", access: "canMemberPrices" },

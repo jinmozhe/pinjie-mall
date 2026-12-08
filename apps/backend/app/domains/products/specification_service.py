@@ -280,6 +280,7 @@ class SpecificationService(CatalogService):
         )
         row.wholesale_prices = [tier.model_dump(mode="json") for tier in data.wholesale_prices]
         row.weight_grams, row.is_active = data.weight_grams, data.is_active
+        row.image_asset_id = data.image_asset_id
 
     async def insert_sku(self, product_id: UUID, data: SkuFields, selected: list[UUID], sku_no: int) -> ProductSku:
         if await self.repository.code_exists(data.code):

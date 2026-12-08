@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.commerce_dependencies import AdminCommerce, PublicCommerce, UserAddresses
 from app.api.dependencies import require_admin_csrf, require_permission
-from app.core.batch import ActiveStatusBatch, BatchCompleted
+from app.core.batch import ActiveStatusBatch, BatchCompleted, VersionedBatch
 from app.core.context import current_request_id
 from app.core.pagination import PageResult
 from app.core.response import ResponseModel, success_response
@@ -33,10 +33,31 @@ from app.domains.products.schemas import (
 )
 from app.domains.shipping import ShippingTemplateInput, ShippingTemplateRead
 from app.domains.shipping.schemas import FreightQuote, FreightQuoteInput, ShippingTemplateUpdate
+from app.services.product_deletion import ProductDeleteCheckRead
 
 router = APIRouter(tags=["商城基础"])
 Page = Annotated[int, Query(ge=1, description="页码，从一开始")]
 PageSize = Annotated[int, Query(ge=1, le=100, description="每页数量")]
+
+
+@router.get(
+    "/admin/products/{product_id}/delete-check",
+    response_model=ResponseModel[ProductDeleteCheckRead],
+    dependencies=[Depends(require_permission(PermissionCode.PRODUCTS_DELETE))],
+    summary="检查商品安全删除条件",
+)
+async def product_delete_check(product_id: UUID, service: AdminCommerce) -> ResponseModel[ProductDeleteCheckRead]:
+    return success_response(data=await service.product_delete_check(product_id), request_id=current_request_id())
+
+
+@router.post(
+    "/admin/products/delete/batch",
+    response_model=ResponseModel[BatchCompleted],
+    dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.PRODUCTS_DELETE))],
+    summary="按已确认版本原子删除未使用商品",
+)
+async def delete_products(payload: VersionedBatch, service: AdminCommerce) -> ResponseModel[BatchCompleted]:
+    return success_response(data=await service.delete_products(payload), request_id=current_request_id())
 
 
 @router.get(
@@ -345,9 +366,13 @@ async def public_products(
     page_size: PageSize = 20,
     category_id: Annotated[UUID | None, Query(description="公开分类 ID，包含启用的下级分类商品")] = None,
     search: Annotated[str | None, Query(max_length=200, description="商品名称关键词，忽略首尾空白")] = None,
+    sort: Annotated[
+        Literal["price_asc", "price_desc"] | None,
+        Query(description="按公开可售 SKU 最低基础售价升序或降序；同价按 ID 倒序，无可售 SKU 排最后"),
+    ] = None,
 ) -> ResponseModel[PageResult[PublicProductRead]]:
     return success_response(
-        data=await service.public_product_page(page, page_size, category_id=category_id, search=search),
+        data=await service.public_product_page(page, page_size, category_id=category_id, search=search, sort=sort),
         request_id=current_request_id(),
     )
 

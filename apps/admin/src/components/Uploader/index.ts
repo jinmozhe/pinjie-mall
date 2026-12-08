@@ -5,3 +5,4 @@ export { AssetSelectModal } from "./AssetSelectModal";
 export type { AssetSelectModalProps } from "./AssetSelectModal";
 export { BrandLogoPicker } from "./BrandLogoPicker";
 export type { BrandLogoPickerProps } from "./BrandLogoPicker";
+export { AssetImageField } from "./AssetImageField";

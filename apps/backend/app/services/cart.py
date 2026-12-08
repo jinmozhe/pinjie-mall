@@ -49,8 +49,9 @@ class CartService:
             for account in await self.inventory.repository.available_accounts([row.sku_id for row in rows])
         }
         product_images = await self.products.repository.image_urls_for_products(
-            list({product.id for _, product in products.values()})
+            list({product.id for _, product in products.values()}), thumbnails=True
         )
+        sku_images = await self.products.repository.sku_image_urls([row.sku_id for row in rows])
         result: builtins.list[ConsumerCartItemRead] = []
         for row in rows:
             found = products.get(row.sku_id)
@@ -80,7 +81,7 @@ class CartService:
                     product_id=found[1].id if found else None,
                     product_type=cast(Literal["physical", "virtual"], found[1].product_type) if found else None,
                     product_name=found[1].name if found else "已失效商品",
-                    image_url=images[0] if images else None,
+                    image_url=sku_images[row.sku_id][1] if row.sku_id in sku_images else images[0] if images else None,
                     specifications=found[0].specifications if found else {},
                     unit_price=price,
                     available_quantity=available,

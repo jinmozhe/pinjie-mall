@@ -14,7 +14,15 @@ from app.core.context import current_request_id
 from app.core.response import ResponseModel, success_response
 from app.domains.admin.permissions import PermissionCode
 
-from .schemas import AssetBulkDeleteIn, AssetBulkDeleteResult, AssetPage, AssetRead, UploaderType, UploadScene
+from .schemas import (
+    AssetBulkDeleteIn,
+    AssetBulkDeleteResult,
+    AssetPage,
+    AssetRead,
+    ImageProfileName,
+    UploaderType,
+    UploadScene,
+)
 
 router = APIRouter(prefix="/assets", tags=["文件资产"])
 
@@ -31,12 +39,14 @@ async def upload_asset(
     scene: Annotated[UploadScene, Form(description="受控的文件使用场景")],
     uploader: AssetUploaderDependency,
     service: AssetServiceDependency,
+    image_profile: Annotated[ImageProfileName | None, Form(description="图片压缩档位，仅处理本次上传")] = None,
 ) -> ResponseModel[AssetRead]:
     asset = await service.upload(
         source=file.file,
         original_name=file.filename or "",
         scene=scene,
         uploader=uploader,
+        image_profile=image_profile,
     )
     return success_response(data=asset, request_id=current_request_id(), message="文件上传成功")
 

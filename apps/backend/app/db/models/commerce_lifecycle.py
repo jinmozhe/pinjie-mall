@@ -64,6 +64,7 @@ class PaymentAttempt(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     revision: Mapped[int] = mapped_column(Integer, default=1, comment="状态版本")
     prepay_id: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="微信预支付会话，仅本人调起使用")
+    payment_url: Mapped[str | None] = mapped_column(String(2048), nullable=True, comment="本人 Native/H5 支付地址")
     channel_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="渠道支付截止"
     )

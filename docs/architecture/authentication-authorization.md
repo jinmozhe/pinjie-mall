@@ -2,7 +2,7 @@
 
 ## 1. 目标
 
-本文件定义 Admin Cookie 与消费者 Bearer 的身份、会话、权限和审计机制。取舍见 [ADR 0010](../adr/0010-浏览器认证会话RBAC与审计决策.md)、[ADR 0018](../adr/0018-小程序独立身份会话与内容边界决策.md)与[ADR 0019](../adr/0019-消费者接口统一与浏览器认证退役决策.md)，完整端点与验收以源码、根 OpenAPI 和实际验证为准。阶段 C 历史计划文件未纳入当前仓库。
+本文件定义 Admin Cookie、消费者 Web Cookie 与小程序 Bearer 的身份、会话、权限和审计机制。历史取舍见 ADR 0010、0018、0019，恢复消费者 Web 的当前决策见 [ADR 0021](../adr/0021-自营商城多客户端与网页渠道决策.md)，完整端点与验收以源码、根 OpenAPI 和实际验证为准。
 
 ## 2. 分层职责
 
@@ -26,25 +26,25 @@
 
 ## 4. 客户端认证 Profile
 
-消费者和管理员各有一个明确认证入口，业务 Router 不猜测客户端或顺序尝试凭据。
+消费者 Web、小程序和管理员各有明确认证入口。共享消费者业务依赖按凭据类型选择 Profile，拒绝混合凭据，不在校验失败后尝试另一身份。
 
 - Admin Access 与 Refresh 使用 `pinjie_admin_*`、`HttpOnly`、`SameSite=Lax` Cookie，生产启用 `Secure`，不设置 `Domain`。Access 路径为 `/`，Refresh 限制到 `/api/v1/admin/auth`。
 - Admin CSRF Cookie 保存 Session 绑定随机值，服务端只保存 HMAC 摘要，以常量时间比较；登录响应不返回 Access/Refresh Token。浏览器 Token 不进入客户端可读持久化存储。
 - Admin 写操作精确校验 `ADMIN_ORIGINS`、CSRF 和权限。代理过滤不能代替后端授权。
-- C 端只开放微信登录和 Public Client Bearer，统一由 `get_current_user` 声明 `ConsumerBearer`。拒绝 Cookie 和混合凭据，不执行失败后的身份回退；旧消费者密码注册、登录、改密、直接注销及 Cookie 入口已退役。
-- 认证路由为 `/api/v1/auth`，私有业务按 `/users/me`、`/addresses`、`/cart-items`、`/orders`、`/refunds`、`/distribution/me` 等职责组织。没有客户端专属业务路径或兼容别名。
-- Bearer 保留独立 `pinjie-miniapp` audience 与签名/HMAC 密钥，会话同时要求 `miniapp_bearer`、`pinjie-miniapp`、`csrf_digest=NULL`。历史 Cookie 会话不能认证，不转换或删除历史记录。私有响应包括错误均为 no-store，认证查询故障返回 503。
-- 历史 `WEB_*` 配置和管理设置继续保留，但不开放消费者浏览器登录；既有配置校验、历史审计与迁移文件不因路由重构更名。
+- 小程序开放微信登录和 Public Client Bearer；Web 开放腾讯云短信验证码登录。旧消费者密码注册、密码登录、改密与直接注销保持退役。
+- 小程序认证路径为 `/api/v1/auth`，Web 认证为 `/api/v1/auth/web`；私有业务共用 `/users/me`、`/addresses`、`/cart-items`、`/orders`、`/refunds`、`/distribution/me`，不复制交易接口。
+- Bearer 使用独立 `pinjie-miniapp` audience 与签名/HMAC 密钥，会话要求 `miniapp_bearer`、`pinjie-miniapp`、`csrf_digest=NULL`。Web 使用 `pinjie-web` audience，要求 `browser_cookie`、`pinjie-web` 和会话 CSRF。私有响应包括错误均为 no-store，认证查询故障返回 503。
+- Web 使用 `pinjie_web_*` Cookie，Access/Refresh 为 HttpOnly，Refresh 限制到 `/api/v1/auth/web`；写入校验精确 `WEB_ORIGINS` 和 CSRF，BFF 只转发当前端 Cookie。腾讯云挑战有效 5 分钟、最多 5 次校验、成功单次消费，并按手机号与 IP 限流。配置和恢复见[消费者 Web 手册](../operations/consumer-web.md)。
 
 微信一次性 code 通过固定 code2Session 接口换取可信 OpenID，以 provider/AppID/OpenID 事务锁及唯一约束防止重复建号。无密码用户独立创建，首次建号受 miniapp_registration 共享配置锁保护；已有绑定不受建号关闭影响。UnionID 仅记录，不自动合并旧账户。登录失败独立写安全事件，成功建号和会话事件与业务事务同提交；秘密、OpenID、session_key 和外部错误原文不进入事件或日志。
 
-客户端 Access/Refresh 仅私有内存，刷新单飞、单次轮换；重放会提交原会话与 Refresh 族撤销再返回 401。每次私有请求检查用户状态、凭据版本、会话撤销和过期。启动身份请求按会话代次合并，首次访问也通过微信 code 静默识别，不读取或伪造本地隐私同意；旧代次响应不得回填。主动退出清理私有请求与 Query，并持久化非秘密退出标记，退出中拒绝新登录，退出后须主动登录。手机号通过平台隐私与手机号组合按钮主动授权。写请求不通用重放，下单未知恢复见[接入手册](../operations/miniapp-identity-and-content.md)。实际迁移、真实微信和动态验收未执行。
+小程序 Access/Refresh 仅私有内存，刷新单飞、单次轮换；重放会提交原会话与 Refresh 族撤销再返回 401。每次私有请求检查用户状态、凭据版本、会话撤销和过期。启动身份请求按会话代次合并，首次访问也通过微信 code 静默识别，不读取或伪造本地隐私同意；旧代次响应不得回填。主动退出清理私有请求与 Query，并持久化非秘密退出标记，退出中拒绝新登录，退出后须主动登录。手机号通过平台隐私与手机号组合按钮主动授权。写请求不通用重放，下单未知恢复见[接入手册](../operations/miniapp-identity-and-content.md)。本机开发库迁移结果见[整合计划](../../plans/2026-12-07_自营商城多端整合计划.md)，真实微信和应用动态验收未执行。
 
 小程序资料与头像使用独立 ConsumerBearer：上传固定 avatar 场景与当前用户 uploader，绑定必须显式提供本人资产 ID 或 null。共享 UserProfileService 在事务内锁用户并重新拒绝停用账户，保留资产场景、归属及 URL 校验。会员与资金查询先校验本人账户有效，再按 user_id、beneficiary_user_id 或本人 wallet_id 过滤；安全投影排除他人身份、收款与渠道资料。客户端原生上传纳入会话取消与旧响应拒绝，具体接口见[资料会员资金手册](../operations/miniapp-profile-and-finance.md)。
 
 推荐与积分端点使用同一 ConsumerBearer 和 no-store 边界。推荐安全投影只返回本人邀请码、时间及原码匹配布尔值，不能查询他人资料；写入仍由领域事务内校验 active user、首次绑定、自邀与循环。积分读取按本人 user_id 定位账户，再按本人 account_id 查询流水，排除内部来源标识、备注和幂等键。绑定意图在当前账户确认后保存，客户端不自动绑定或跨身份重放，见[推荐积分手册](../operations/miniapp-referral-and-points.md)。
 
-本人小程序会话列表与撤销只匹配 miniapp_bearer、pinjie-miniapp、csrf_digest=NULL。撤销接受已确认的 1 至 100 个唯一目标，锁用户后复核当前会话、凭据版本、状态与过期，固定顺序锁目标；拒绝当前、他人、Browser 和缺失会话，审计及撤销同事务。未知结果只读查询原集合，后来登录的会话不加入；父 Session 撤销同时阻断后续 Access/Refresh，已执行请求仍需查询事实。注销前置仅本人交易权益只读聚合，不授予删除或权益放弃能力，实际注销关闭，见[账户安全手册](../operations/miniapp-account-security.md)。
+本人会话列表及撤销只匹配当前凭据 Profile：小程序仅管理 miniapp_bearer/pinjie-miniapp，Web 仅管理 browser_cookie/pinjie-web。撤销接受已确认的 1 至 100 个唯一目标，锁用户后复核当前会话、凭据版本、状态与过期，固定顺序锁目标；拒绝当前、他人、其他 Profile 和缺失会话，审计及撤销同事务。未知结果只读查询原集合，后来登录的会话不加入；父 Session 撤销同时阻断后续 Access/Refresh，已执行请求仍需查询事实。注销前置仅本人交易权益只读聚合，实际注销关闭，见[账户安全手册](../operations/miniapp-account-security.md)。
 
 ### 4.1 小程序手机号与功能分层
 
@@ -60,18 +60,18 @@ POST /users/me/phone 使用基础 ConsumerBearer 和一次性手机号 code，�
 
 ## 5. JWT、密码与 Session
 
-- Access JWT 使用 PyJWT 与固定 `HS256` allowlist。消费者与 Admin 分别使用独立 Secret 与 `pinjie-miniapp`、`pinjie-admin` audience。
+- Access JWT 使用 PyJWT 与固定 `HS256` allowlist。小程序、Web、Admin 分别使用独立 Secret 与 `pinjie-miniapp`、`pinjie-web`、`pinjie-admin` audience。
 - JWT 必需 Claims 为 `iss`、`aud`、`sub`、`sid`、`jti`、`iat`、`nbf`、`exp`、`token_type` 和 `credential_version`，允许最多 30 秒时钟偏差。JWT 不保存角色、权限和个人资料。
 - 消费者 Access 默认 15 分钟，Admin Access 默认 10 分钟。验签后继续校验 PostgreSQL Session、主体状态与凭据版本。
 - 密码使用 Argon2id。Hash 和 Verify 通过线程池执行，并由进程内信号量限制并发。未知用户名执行固定虚拟密码校验，避免明显的账号枚举时序差异。
 - 管理员创建账户、修改本人密码及管理重置凭据时，新密码统一要求 6 至 64 个字符。登录和修改本人密码时的当前密码最多接受 64 个字符；现存超过 64 个字符的密码需要先通过受控重置改为符合当前策略的密码。
-- PostgreSQL 是 Session 和 Refresh Token 的权威来源。Admin Refresh 原值只进入 `HttpOnly` Cookie；消费者 Refresh 只进入私有内存，以请求体轮换。数据库保存 HMAC-SHA256 摘要。
+- PostgreSQL 是 Session 和 Refresh Token 的权威来源。Admin 与 Web Refresh 原值分别进入各自 `HttpOnly` Cookie；小程序 Refresh 只进入私有内存，以请求体轮换。数据库保存 HMAC-SHA256 摘要。
 - Refresh 闲置期限默认 7 天，Session 绝对期限默认 30 天。刷新通过行锁单次消费并旋转，已消费 Token 重放会撤销整个 Session Family。
 - Admin 初次登录创建 Session 时，使用锁定版本的 `ua-parser` 从已清理 User-Agent 生成“浏览器 · 操作系统”展示名称，并同时保留原始摘要。该名称不包含浏览器或系统小版本，不参与认证、授权或可信设备判断；空值和无法识别的输入继续显示为未知设备，Refresh 不重命名既有 Session。
 - Session 列表统一使用 `items`、`total`、`page` 和 `page_size` 分页契约。超过绝对期限或撤销时间 30 天的 Session 由显式保留工具清理，关联 Refresh Token 通过外键级联删除。
 - 管理员修改自己的密码时递增 `credential_version`、保留并轮换当前 Session Cookie、撤销其他 Session。主体状态、管理员角色、超级管理员标记或管理员重置凭据变化时撤销受影响会话。
 
-四个 JWT/HMAC Secret 必须至少包含 32 个 UTF-8 字节、彼此不同且不能使用模板值。认证启用后 Redis 必须为 `required`；生产缺少安全 Cookie、可信代理、明确 CORS 或 Release 配置时拒绝启动。
+Web/Admin 的四个 JWT/HMAC Secret 必须至少包含 32 个 UTF-8 字节、彼此不同且不能使用模板值。启用小程序认证时，额外校验其两个 Secret 满足相同长度及模板约束，且与前四个及彼此独立。认证启用后 Redis 必须为 `required`；生产缺少安全 Cookie、可信代理、明确 CORS 或 Release 配置时拒绝启动。
 
 ### 5.1 普通用户创建来源
 
@@ -79,10 +79,11 @@ POST /users/me/phone 使用基础 ConsumerBearer 和一次性手机号 code，�
 
 - Admin 创建用户使用 `POST /api/v1/admin/users`，受 `users:create`、管理员会话和 CSRF 保护，不受公开注册开关影响。该流程只创建账户和 `users:create` 审计事件，不创建 Web Session、Refresh Token 或公开注册登录事件。
 - 微信可信身份首次建号使用 /api/v1/auth/login，受独立 miniapp_registration 与登录总开关控制。无密码账户与外部身份绑定、Bearer 会话和成功事件同事务提交，不使用公开密码注册许可。
+- Web 可信短信挑战首次建号受 `WEB_LOGIN_ENABLED`、`WEB_REGISTRATION_ENABLED` 控制；手机号锁和唯一约束保护归属。已验证手机号复用原用户；首次建立会员基础档案、双钱包和积分账户，同事务创建 Cookie 会话。与已有微信身份冲突时拒绝绑定，不搬移或合并资产。
 
 密码创建来源复用相同的用户名、邮箱唯一性和密码规则；微信账户生成独立用户名，密码为空，不填写公开默认密码。软删除账户继续占用标识，管理员应恢复原账户，不能用同一标识重复创建。Admin 创建审计只记录目标、启用状态和可选资料是否存在，不保存初始密码、密码摘要或邮箱明文。
 
-登录后的用户资料通过 `GET/PATCH /api/v1/users/me` 读取和更新；头像使用独立的 `PUT /api/v1/users/me/avatar`，只接受当前用户自己上传的 `avatar` 资产 ID，传 `null` 解除绑定。头像更新受统一消费者 Bearer 及事务内本人校验保护，不改变凭据版本或会话。
+登录后的用户资料通过 `GET/PATCH /api/v1/users/me` 读取和更新；头像使用独立的 `PUT /api/v1/users/me/avatar`，只接受当前用户自己上传的 `avatar` 资产 ID，传 `null` 解除绑定。头像更新受消费者认证及事务内本人校验保护，不改变凭据版本或会话。
 
 管理员本人资料和管理员管理资料入口继续接受头像 URL。站内上传路径及已配置 Web/Admin Origin 下的上传地址先归一化为资产公开路径，移除查询参数和片段，再按唯一文件键校验并锁定资产；资产已删除时拒绝保存。绑定与资产删除共用资产行锁，事务结束前保持锁定，已提交头像引用阻止删除。其他外部 URL 和非资产静态路径保持原有行为，清空头像解除引用。
 
@@ -95,7 +96,8 @@ POST /users/me/phone 使用基础 ConsumerBearer 和一次性手机号 code，�
 ## 6. CSRF 与来源校验
 
 - Admin Cookie 身份的 `POST`、`PUT`、`PATCH` 和 `DELETE` 请求必须同时通过精确 Origin allowlist 与 `X-CSRF-Token` 校验。
-- Refresh 与 Logout 使用 Refresh Cookie 和同一 Session 的 CSRF 对，普通受保护写请求使用 Access Cookie 对应的当前 Session。
+- Web Cookie 同样执行来源与 CSRF 校验；短信发送与登录在建立会话前校验来源，Refresh 校验 Cookie 对和会话摘要，Logout 使用当前 Access 会话与 CSRF。Bearer 请求不借用 Cookie 权限。
+- Refresh 使用 Refresh Cookie 和同一 Session 的 CSRF 对；Admin Logout 沿用 Refresh Cookie，Web Logout 及普通受保护写请求使用 Access Cookie 对应的当前 Session。
 - Admin 登录尚无 Session，仍执行 Origin 校验，并结合 `SameSite=Lax` Cookie 与 Redis 原子限流。
 - Backend 仅在认证校验明确标记失效时清理对应 Profile 的认证 Cookie。前端仅将 HTTP 401 且错误码为 `AUTH_REQUIRED`、`AUTH_TOKEN_INVALID`、`AUTH_SESSION_REVOKED`、`AUTH_SESSION_EXPIRED` 或 `AUTH_REFRESH_REUSE_DETECTED` 的响应视为会话错误；最多执行一次 Refresh 和一次原请求重放，Refresh 端点本身不得递归重试。
 - `AUTH_INVALID_CREDENTIALS` 等业务失败和未知错误码原样返回，不触发刷新、请求重放或登录失效。刷新接口的错误状态、错误码、请求标识与 `Retry-After` 继续向上传播；429、503 和网络失败不清理客户端会话状态。消费者刷新与写请求恢复遵守第 4 节的独立内存会话和原意图恢复规则。

@@ -2,6 +2,7 @@ import type { ProductRead, SkuRead } from "@pinjie/api-client";
 import {
   CheckCircleOutlined,
   EditOutlined,
+  DeleteOutlined,
   MinusCircleOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -37,8 +38,10 @@ import { history } from "@umijs/max";
 import { InventoryPanel } from "./InventoryPanel";
 import { ProductSpecificationsPanel } from "./ProductSpecificationsPanel";
 import { ProductRecommendationCell } from "./ProductRecommendationCell";
+import { ProductDeleteModal } from "./ProductDeleteModal";
 
 export function ProductsPage() {
+  const [deleteTargets, setDeleteTargets] = useState<ProductRead[]>();
   const { message } = App.useApp();
   const admin = useCurrentAdmin();
   const client = useQueryClient();
@@ -61,6 +64,7 @@ export function ProductsPage() {
 
   const allowed = canAccess(admin, "products:read");
   const canCreate = canAccess(admin, "products:create");
+  const canDelete = canAccess(admin, "products:delete");
   const canUpdate = canAccess(admin, "products:update");
 
   const query = useQuery({
@@ -220,7 +224,7 @@ export function ProductsPage() {
             total={query.data?.total}
             onPage={(next) => { if (!selectionLocked) { setSelected([]); setPage(next); } }}
             selection={
-              canUpdate
+              canUpdate || canDelete
                 ? {
                     keys: selected.map((row) => row.id),
                     onChange: (_, rows) => setSelected(rows),
@@ -229,6 +233,7 @@ export function ProductsPage() {
                 : undefined
             }
             toolbar={[
+              canDelete && <Button key="delete" danger icon={<DeleteOutlined />} disabled={!selected.length || selected.length > 100 || selectionLocked} onClick={() => setDeleteTargets([...selected])}>批量删除</Button>,
               canUpdate && (
                 <Space key="batch" wrap>
                   <Button
@@ -328,6 +333,7 @@ export function ProductsPage() {
                 width: "1%",
                 render: (_, row) => (
                   <Space>
+                    {canDelete && <Button danger icon={<DeleteOutlined />} disabled={writing || recommendationLocks.has(row.id)} onClick={() => setDeleteTargets([row])}>删除</Button>}
                     {canUpdate && (
                       <Button
                         icon={<EditOutlined />}
@@ -447,6 +453,7 @@ export function ProductsPage() {
           close={() => setInventorySku(null)}
         />
       )}
+      {deleteTargets && <ProductDeleteModal products={deleteTargets} close={() => setDeleteTargets(undefined)} done={async () => { setSelected([]); await refresh(); }} />}
     </PageFrame>
   );
 }

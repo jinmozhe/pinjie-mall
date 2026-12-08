@@ -57,6 +57,8 @@ class SkuRead(SkuInput):
     specifications: dict[str, str]
     specification_key: str
     archived_at: datetime | None
+    image_url: str | None = None
+    thumb_url: str | None = None
 
 
 class PublicSkuRead(BaseModel):
@@ -70,6 +72,8 @@ class PublicSkuRead(BaseModel):
     wholesale_prices: list[WholesalePrice]
     weight_grams: int | None
     is_active: bool
+    image_url: str | None = None
+    thumb_url: str | None = None
 
 
 class CheckoutSku(BaseModel):
@@ -194,6 +198,7 @@ class ProductRead(ProductInput):
 class ProductImageRead(BaseModel):
     asset_id: UUID
     url: str
+    thumb_url: str | None = None
     original_name: str
     file_size: int = Field(gt=0)
     width: int | None = Field(default=None, gt=0)
@@ -222,6 +227,7 @@ class PublicProductRead(BaseModel):
     category_id: UUID = Field(description="分类 ID")
     brand_id: UUID | None
     images: list[str] = Field(description="图片公开地址")
+    thumbnail_images: list[str] = Field(default_factory=list, description="列表缩略图，未生成缩略图时使用原图")
     skus: list[PublicSkuRead] = Field(description="启用且未归档的商品变体，无成本字段")
     attributes: list[AdoptionRead] = Field(description="当前采用定义及描述值")
 

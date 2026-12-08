@@ -436,7 +436,12 @@ class LifecycleService:
         if payment_id is None:
             return
         payment = await self.repository.payment(payment_id)
-        if payment is not None and payment.order_id == order_id and payment.channel == "wechat":
+        if (
+            payment is not None
+            and payment.order_id == order_id
+            and payment.channel == "wechat"
+            and payment.channel_context.get("trade_type", "jsapi") == "jsapi"
+        ):
             await DurableTaskService(self.session).enqueue_in_open_transaction(
                 task_type="wechat_shipping",
                 business_key=f"wechat-shipping:{fulfillment_id}",

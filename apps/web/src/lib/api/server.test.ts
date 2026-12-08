@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/setup";
 
 const nextHeaders = vi.hoisted(() => ({ cookies: vi.fn() }));
 
 vi.mock("next/headers", () => ({ cookies: nextHeaders.cookies }));
 
-import { fetchAuthenticationState } from "./server";
+import { fetchAuthenticationState, fetchSiteProfile } from "./server";
 
 const originalBackendURL = process.env.BACKEND_INTERNAL_URL;
 
@@ -52,5 +54,10 @@ describe("server authentication state", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("connection failed")));
 
     await expect(fetchAuthenticationState()).resolves.toBe("unavailable");
+  });
+
+  it("propagates site-profile failures instead of showing fabricated store settings", async () => {
+    server.use(http.get("http://backend.test/api/v1/system/site-profile", () => new HttpResponse(null, { status: 503 })));
+    await expect(fetchSiteProfile()).rejects.toBeDefined();
   });
 });

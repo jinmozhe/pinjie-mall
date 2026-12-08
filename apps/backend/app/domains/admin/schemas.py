@@ -239,6 +239,7 @@ class AdminUserRead(BaseModel):
 
     id: uuid.UUID
     username: str
+    phone_e164: str | None = Field(default=None, description="已验证手机号")
     display_name: str | None
     email: str | None
     avatar: str | None = Field(default=None, description="用户头像站内资源路径")

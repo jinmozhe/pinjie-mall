@@ -1,11 +1,12 @@
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import TypeVar
+from typing import Literal, TypeVar
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.batch import ActiveStatusBatch, BatchCompleted
+from app.core.batch import ActiveStatusBatch, BatchCompleted, VersionedBatch
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.identifiers import new_uuid7
@@ -57,6 +58,7 @@ from app.domains.products.schemas import (
 )
 from app.domains.shipping import ShippingService, ShippingTemplateInput, ShippingTemplateRead
 from app.domains.shipping.schemas import FreightQuote, FreightQuoteInput, ShippingTemplateUpdate
+from app.services.product_deletion import ProductDeleteCheckRead, ProductDeletionQuery
 from app.services.security_events import AuditCoordinator
 
 T = TypeVar("T")
@@ -132,6 +134,45 @@ class CommerceService:
     async def categories(self, *, public: bool = False) -> list[CategoryRead]:
         return await self.products.categories(public=public)
 
+    async def product_delete_check(self, product_id: UUID) -> ProductDeleteCheckRead:
+        return await ProductDeletionQuery(self.access.session).inspect(product_id)
+
+    async def delete_products(self, data: VersionedBatch) -> BatchCompleted:
+        async def operation() -> BatchCompleted:
+            await self.products.lock_changes()
+            inspections = []
+            for target in sorted(data.targets, key=lambda value: value.id):
+                result = await ProductDeletionQuery(self.access.session).inspect(target.id, lock=True)
+                if result.revision != target.revision:
+                    raise AppException(
+                        status_code=409, code=ErrorCode.PRODUCT_REVISION_CONFLICT, message="商品版本已变更，请重新预检"
+                    )
+                if not result.deletable:
+                    raise AppException(
+                        status_code=409,
+                        code=ErrorCode.CATALOG_CONFLICT,
+                        message=f"{result.product_name}不可删除：{result.blockers[0].message}",
+                    )
+                inspections.append(result)
+            for result in inspections:
+                await self.inventory.delete_unused_in_open_transaction(result.sku_ids)
+                await self.products.delete_unused_in_open_transaction(result.product_id, result.revision)
+            return BatchCompleted(completed_count=len(inspections))
+
+        try:
+            return await self._write(
+                PermissionCode.PRODUCTS_DELETE,
+                None,
+                operation,
+                changed_fields={
+                    "targets": [{"id": str(target.id), "revision": target.revision} for target in data.targets]
+                },
+            )
+        except IntegrityError as exc:
+            raise AppException(
+                status_code=409, code=ErrorCode.CATALOG_CONFLICT, message="商品仍有关联记录，删除已取消，请重新预检"
+            ) from exc
+
     async def create_category(self, data: CategoryInput) -> CategoryRead:
         return await self._write(
             PermissionCode.PRODUCT_CATEGORIES_CREATE, None, lambda: self.products.save_category(data)
@@ -205,9 +246,15 @@ class CommerceService:
         return await self.products.detail_read(product_id)
 
     async def public_product_page(
-        self, page: int, page_size: int, *, category_id: UUID | None = None, search: str | None = None
+        self,
+        page: int,
+        page_size: int,
+        *,
+        category_id: UUID | None = None,
+        search: str | None = None,
+        sort: Literal["price_asc", "price_desc"] | None = None,
     ) -> PageResult[PublicProductRead]:
-        return await self.products.public_page(page, page_size, category_id=category_id, search=search)
+        return await self.products.public_page(page, page_size, category_id=category_id, search=search, sort=sort)
 
     async def public_product_read(self, product_id: UUID) -> PublicProductDetailRead:
         return await self.products.public_detail_read(product_id)
@@ -274,7 +321,10 @@ class CommerceService:
 
     async def create_product(self, data: ProductCreate) -> ProductRead:
         async def operation() -> ProductRead:
-            await self._product_dependencies(data.image_asset_ids, data.detail_image_asset_ids)
+            await self._product_dependencies(
+                list(set(data.image_asset_ids) | {sku.image_asset_id for sku in data.skus if sku.image_asset_id}),
+                data.detail_image_asset_ids,
+            )
             result = await self.products.create(data)
             quantities = {item.code: item.initial_quantity for item in data.skus}
             for sku in sorted(result.skus, key=lambda item: item.id):
@@ -304,6 +354,8 @@ class CommerceService:
     async def write_sku(self, product_id: UUID, data: SkuUpdate, sku_id: UUID | None = None) -> ProductRead:
         async def operation() -> ProductRead:
             await self.products.lock_changes()
+            if data.image_asset_id:
+                await self._product_dependencies([data.image_asset_id])
             before = await self.products.read(product_id)
             result = await self.products.write_sku(product_id, data, sku_id)
             previous_ids = {sku.id for sku in before.skus}
@@ -361,11 +413,8 @@ class CommerceService:
         )
 
     async def shipping_quote(self, template_id: UUID, data: FreightQuoteInput) -> FreightQuote:
-        raise AppException(
-            status_code=503,
-            code=ErrorCode.COMMERCE_UPGRADE_REQUIRED,
-            message="旧商品运费模板已退出报价，平台统一运费尚未开放",
-        )
+        """管理端独立模板试算，不参与订单的统一运费结算。"""
+        return await self.shipping.quote(template_id, data)
 
     async def brands(self, page: int, page_size: int) -> PageResult[BrandRead]:
         return await self.products.brands(page, page_size)
@@ -475,7 +524,9 @@ class CommerceService:
         async def operation() -> ProductRead:
             await self.products.lock_changes()
             before = await self.products.read(product_id)
-            await self._product_dependencies(before.image_asset_ids)
+            await self._product_dependencies(
+                list(set(before.image_asset_ids) | {sku.image_asset_id for sku in data.skus if sku.image_asset_id})
+            )
             result, retired = await self.products.convert_specifications(product_id, data)
             for sku_id in retired:
                 await self.inventory.archive_available(sku_id, sku_id)

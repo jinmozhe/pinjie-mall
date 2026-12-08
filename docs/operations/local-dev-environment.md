@@ -17,7 +17,7 @@ Windows 本机
 ├── Admin：pnpm + Umi Max，端口 3001
 ├── 小程序端：Taro React watch + 微信开发者工具（工程及公开浏览已实现）
 └── PostgreSQL：本机服务，端口 5432
-（注：本项目不需要 Web 端，apps/web 已全面停用，完全禁止启动 Web 服务与端口）
+消费者 Web 已恢复本地工程，使用 3000 端口；短信和网页支付配置见[消费者 Web 手册](consumer-web.md)。
 
 Docker Desktop
 └── Redis 8.10.0：根目录 compose.yml，端口 6379
@@ -36,7 +36,7 @@ Anaconda 或 Miniconda 不属于本项目的前置依赖。日常后端命令统
 │   └── admin.yourdomain.com → 127.0.0.1:3001
 ├── 共享 PostgreSQL 18.4：每项目独立数据库、角色和密码
 ├── 共享 Redis 8.10.0：每项目独立逻辑库编号；高隔离场景使用独立 ACL 用户
-└── 项目 Compose：backend、admin 和可选日志消费者（不需要 Web 端）
+└── 项目 Compose：backend、admin 和可选日志消费者（尚未接入 Web 生产服务）
 ```
 
 | 维度 | 本地开发 | 生产环境 |
@@ -201,7 +201,7 @@ PONG
 
 ## 六、日常启动
 
-Backend 与 Admin 使用两个独立 PowerShell 终端；小程序工程初始化后增加一个 Taro watch 终端。Redis 由 Docker Desktop 后台运行。本项目不需要 Web 端，完全禁止启动 Web 端服务与监听 3000 端口。
+Backend 与 Admin 使用两个独立 PowerShell 终端；小程序开发按需增加 Taro watch 终端，消费者 Web 按需从根目录运行 `pnpm --filter @pinjie/web dev`，绑定本机 3000。Redis 由 Docker Desktop 后台运行。验证用途服务结束后核对 PID、命令行和监听端口并清理。
 
 ### 终端一：Backend
 

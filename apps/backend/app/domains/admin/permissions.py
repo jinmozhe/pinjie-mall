@@ -11,6 +11,14 @@ class PermissionDefinition:
 
 
 class PermissionCode(StrEnum):
+    ADS_READ = "ads:read"
+    ADS_CREATE = "ads:create"
+    ADS_UPDATE = "ads:update"
+    ADS_DELETE = "ads:delete"
+    BLOCKS_READ = "blocks:read"
+    BLOCKS_CREATE = "blocks:create"
+    BLOCKS_UPDATE = "blocks:update"
+    BLOCKS_DELETE = "blocks:delete"
     BRANDS_READ = "brands:read"
     BRANDS_CREATE = "brands:create"
     BRANDS_UPDATE = "brands:update"
@@ -67,6 +75,11 @@ class PermissionCode(StrEnum):
     USERS_RESTORE = "users:restore"
     USERS_CREDENTIALS_RESET = "users:credentials:reset"
     USERS_SESSIONS_READ = "users:sessions:read"
+    USER_ADDRESSES_READ = "user-addresses:read"
+    PRODUCTS_DELETE = "products:delete"
+    USER_ADDRESSES_CREATE = "user-addresses:create"
+    USER_ADDRESSES_UPDATE = "user-addresses:update"
+    USER_ADDRESSES_DELETE = "user-addresses:delete"
     USERS_SESSIONS_REVOKE = "users:sessions:revoke"
     ADMINS_READ = "admins:read"
     ADMINS_CREATE = "admins:create"
@@ -110,6 +123,19 @@ class PermissionCode(StrEnum):
 
 
 PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
+    PermissionDefinition("products:delete", "删除未使用商品", "仅删除无交易、库存和业务引用的非在售商品"),
+    PermissionDefinition("user-addresses:read", "查看用户地址", "查询用户收货地址与所属账户"),
+    PermissionDefinition("user-addresses:create", "创建用户地址", "代用户创建收货地址"),
+    PermissionDefinition("user-addresses:update", "修改用户地址", "代用户修改地址，不改变订单快照"),
+    PermissionDefinition("user-addresses:delete", "删除用户地址", "永久删除指定版本地址，保留订单快照"),
+    PermissionDefinition("ads:read", "查看广告", "查询广告分类、投放状态与广告"),
+    PermissionDefinition("ads:create", "创建广告", "创建广告分类和广告"),
+    PermissionDefinition("ads:update", "修改广告", "修改广告分类、广告及批量启停"),
+    PermissionDefinition("ads:delete", "删除广告", "删除广告分类和广告"),
+    PermissionDefinition("blocks:read", "查看内容碎片", "查询运营内容及排期"),
+    PermissionDefinition("blocks:create", "创建内容碎片", "创建安全图文内容"),
+    PermissionDefinition("blocks:update", "修改内容碎片", "修改内容及批量启停"),
+    PermissionDefinition("blocks:delete", "删除内容碎片", "删除内容及解除资产引用"),
     PermissionDefinition("brands:read", "查看品牌", "查看商品品牌资料"),
     PermissionDefinition("brands:create", "创建品牌", "创建商品品牌及图片引用"),
     PermissionDefinition("brands:update", "修改品牌", "修改品牌资料和启用状态"),
@@ -215,7 +241,7 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
 
 PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG)
 ROLE_ASSIGNABLE_PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG if item.assignable_to_roles)
-CATALOG_VERSION = "2026-10-09.1"
+CATALOG_VERSION = "2026-12-07.1"
 
 __all__ = [
     "CATALOG_VERSION",

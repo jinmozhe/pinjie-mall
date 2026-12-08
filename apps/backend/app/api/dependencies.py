@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.cookies import ADMIN_COOKIES
+from app.core.cookies import ADMIN_COOKIES, WEB_COOKIES
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.request_metadata import request_metadata
@@ -30,6 +30,7 @@ from app.services.consumer_auth import ConsumerAuthService, bearer_error
 from app.services.settings_media import SettingsMediaStore
 from app.services.storage import StorageProvider
 from app.services.system_settings import SystemSettingsService
+from app.services.web_auth import web_auth_error
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,14 +182,73 @@ def require_consumer_profile(request: Request, response: Response) -> None:
         raise AppException(status_code=400, code=ErrorCode.VALIDATION_ERROR, message="消费者接口不接受 Cookie 凭据")
 
 
+def require_consumer_response(request: Request, response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
+    request.state.private_response = True
+
+
+def require_web_origin(request: Request) -> None:
+    _require_browser_origin(request, allowed_origins=get_request_settings(request).web_origins)
+
+
+def require_web_csrf_pair(request: Request) -> str:
+    return _csrf_pair(request, cookie_name=WEB_COOKIES.csrf, allowed_origins=get_request_settings(request).web_origins)
+
+
+async def _get_browser_user(request: Request, session: AsyncSession) -> CurrentUser:
+    settings = get_request_settings(request)
+    if not settings.web_login_enabled:
+        raise AppException(status_code=503, code=ErrorCode.SERVICE_UNAVAILABLE, message="网页登录尚未开放")
+    if request.headers.get("authorization") or any(
+        name not in {WEB_COOKIES.access, WEB_COOKIES.refresh, WEB_COOKIES.csrf} for name in request.cookies
+    ):
+        raise AppException(status_code=400, code=ErrorCode.VALIDATION_ERROR, message="消费者凭据类型冲突")
+    if get_resources(request).redis is None:
+        raise AppException(status_code=503, code=ErrorCode.SERVICE_UNAVAILABLE, message="认证服务暂时不可用")
+    access = request.cookies.get(WEB_COOKIES.access)
+    if access is None or len(access) > 4096:
+        raise web_auth_error(ErrorCode.AUTH_REQUIRED)
+    secret, key = settings.validate_web_login()
+    try:
+        claims = decode_access_token(access, audience="pinjie-web", issuer=settings.jwt_issuer, secret=secret)
+        current = await SessionRepository(session).get_web(claims.session_id)
+    except InvalidTokenError:
+        raise web_auth_error() from None
+    except SQLAlchemyError:
+        raise AppException(status_code=503, code=ErrorCode.SERVICE_UNAVAILABLE, message="认证服务暂时不可用") from None
+    if (
+        current is None
+        or current.user_id != claims.subject_id
+        or current.credential_profile != "browser_cookie"
+        or current.client_id != "pinjie-web"
+        or current.csrf_digest is None
+    ):
+        raise web_auth_error()
+    if current.revoked_at is not None or claims.credential_version != current.user.credential_version:
+        raise web_auth_error(ErrorCode.AUTH_SESSION_REVOKED)
+    now = datetime.now(UTC)
+    if min(current.idle_expires_at, current.absolute_expires_at) <= now:
+        raise web_auth_error(ErrorCode.AUTH_SESSION_EXPIRED)
+    if not current.user.is_active or current.user.deleted_at is not None:
+        raise AppException(status_code=403, code=ErrorCode.AUTH_ACCOUNT_DISABLED, message="账户已停用")
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        csrf = require_web_csrf_pair(request)
+        if not hmac.compare_digest(current.csrf_digest, token_digest(csrf, key)):
+            raise AppException(status_code=403, code=ErrorCode.CSRF_REJECTED, message="CSRF 校验失败")
+    request.state.current_user_id, request.state.current_session_id = str(current.user_id), str(current.id)
+    return CurrentUser(user=current.user, login_session=current)
+
+
 async def get_current_user(
     request: Request,
     session: DatabaseSession,
     credentials: Annotated[
         HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False, scheme_name="ConsumerBearer"))
     ],
-    profile: Annotated[None, Depends(require_consumer_profile)],
+    profile: Annotated[None, Depends(require_consumer_response)],
 ) -> CurrentUser:
+    if request.headers.get("cookie"):
+        return await _get_browser_user(request, session)
     settings = get_request_settings(request)
     if not settings.miniapp_login_enabled:
         raise AppException(status_code=503, code=ErrorCode.SERVICE_UNAVAILABLE, message="微信登录尚未开放")

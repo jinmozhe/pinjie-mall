@@ -64,6 +64,14 @@ class Settings(BaseSettings):
     web_token_hmac_key: str | None = Field(default=None, validation_alias="WEB_TOKEN_HMAC_KEY")
     admin_token_hmac_key: str | None = Field(default=None, validation_alias="ADMIN_TOKEN_HMAC_KEY")
     miniapp_login_enabled: bool = Field(default=False, validation_alias="MINIAPP_LOGIN_ENABLED")
+    web_login_enabled: bool = Field(default=False, validation_alias="WEB_LOGIN_ENABLED")
+    web_registration_enabled: bool = Field(default=False, validation_alias="WEB_REGISTRATION_ENABLED")
+    tencent_sms_secret_id: str = Field(default="", validation_alias="TENCENT_SMS_SECRET_ID", repr=False)
+    tencent_sms_secret_key: str = Field(default="", validation_alias="TENCENT_SMS_SECRET_KEY", repr=False)
+    tencent_sms_app_id: str = Field(default="", validation_alias="TENCENT_SMS_APP_ID")
+    tencent_sms_sign_name: str = Field(default="", validation_alias="TENCENT_SMS_SIGN_NAME")
+    tencent_sms_template_id: str = Field(default="", validation_alias="TENCENT_SMS_TEMPLATE_ID")
+    tencent_sms_region: str = Field(default="ap-guangzhou", validation_alias="TENCENT_SMS_REGION")
     support_phone: str | None = Field(
         default=None, validation_alias="SUPPORT_PHONE", pattern=r"^\+?[0-9][0-9 -]{4,29}$"
     )
@@ -76,6 +84,8 @@ class Settings(BaseSettings):
     )
     wechat_app_secret: str | None = Field(default=None, validation_alias="WECHAT_APP_SECRET", repr=False)
     wechat_pay_enabled: bool = Field(default=False, validation_alias="WECHAT_PAY_ENABLED")
+    wechat_web_pay_enabled: bool = Field(default=False, validation_alias="WECHAT_WEB_PAY_ENABLED")
+    wechat_web_app_id: str = Field(default="", validation_alias="WECHAT_WEB_APP_ID")
     wechat_shipping_enabled: bool = Field(default=False, validation_alias="WECHAT_SHIPPING_ENABLED")
     wechat_shipping_carriers: dict[str, str] = Field(default_factory=dict, validation_alias="WECHAT_SHIPPING_CARRIERS")
     wechat_pay_recovery_enabled: bool = Field(default=False, validation_alias="WECHAT_PAY_RECOVERY_ENABLED")
@@ -239,6 +249,8 @@ class Settings(BaseSettings):
             if self.redis_url != self.test_redis_url:
                 raise ValueError("REDIS_URL must match TEST_REDIS_URL in test environment")
         self._validate_authentication_secrets()
+        if self.web_login_enabled:
+            self.validate_web_login()
         if self.miniapp_login_enabled:
             self.miniapp_secrets()
             import re
@@ -272,7 +284,7 @@ class Settings(BaseSettings):
 
     @property
     def wechat_pay_active(self) -> bool:
-        return self.wechat_pay_enabled or self.wechat_pay_recovery_enabled
+        return self.wechat_pay_enabled or self.wechat_web_pay_enabled or self.wechat_pay_recovery_enabled
 
     def validate_wechat_pay(self) -> None:
         if self.wechat_shipping_enabled and (not self.wechat_app_secret or not self.wechat_pay_active):
@@ -289,8 +301,14 @@ class Settings(BaseSettings):
             return
         import re
 
-        if not self.wechat_app_id or re.fullmatch(r"wx[0-9a-zA-Z]{16}", self.wechat_app_id) is None:
+        if self.wechat_web_pay_enabled and re.fullmatch(r"wx[0-9a-zA-Z]{16}", self.wechat_web_app_id) is None:
+            raise ValueError("Web WeChat Pay requires WECHAT_WEB_APP_ID")
+        if (self.wechat_pay_enabled or self.wechat_shipping_enabled) and (
+            not self.wechat_app_id or re.fullmatch(r"wx[0-9a-zA-Z]{16}", self.wechat_app_id) is None
+        ):
             raise ValueError("WeChat Pay requires WECHAT_APP_ID")
+        if self.wechat_pay_recovery_enabled and not (self.wechat_app_id or self.wechat_web_app_id):
+            raise ValueError("WeChat Pay recovery requires an application id")
         if re.fullmatch(r"[0-9]{6,20}", self.wechat_pay_mch_id) is None:
             raise ValueError("WeChat Pay requires an explicit merchant id")
         if re.fullmatch(r"[0-9a-fA-F]{1,64}", self.wechat_pay_merchant_serial_no) is None:
@@ -399,6 +417,26 @@ class Settings(BaseSettings):
             self.web_token_hmac_key,
             self.admin_token_hmac_key,
         )
+
+    def validate_web_login(self) -> tuple[str, str]:
+        values = (
+            self.tencent_sms_secret_id,
+            self.tencent_sms_secret_key,
+            self.tencent_sms_app_id,
+            self.tencent_sms_sign_name,
+            self.tencent_sms_template_id,
+            self.tencent_sms_region,
+        )
+        if not all(values):
+            raise ValueError("Enabled Web login requires complete Tencent SMS configuration")
+        if (
+            not self.web_jwt_secret
+            or len(self.web_jwt_secret) < 32
+            or not self.web_token_hmac_key
+            or len(self.web_token_hmac_key) < 32
+        ):
+            raise ValueError("Enabled Web login requires independent Web authentication secrets")
+        return self.web_jwt_secret, self.web_token_hmac_key
 
     def miniapp_secrets(self) -> tuple[str, str]:
         values = (self.miniapp_jwt_secret, self.miniapp_token_hmac_key)

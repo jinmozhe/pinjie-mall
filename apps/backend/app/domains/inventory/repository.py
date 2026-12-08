@@ -45,6 +45,10 @@ class InventoryRepository:
             )
         )
 
+    async def delete_empty_account(self, account: InventoryAccount) -> None:
+        await self.session.delete(account)
+        await self.session.flush()
+
     async def available_accounts(self, sku_ids: list[UUID]) -> list[InventoryAccount]:
         return list(
             await self.session.scalars(

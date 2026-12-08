@@ -22,6 +22,7 @@ import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { adminApi } from "@/lib/api/admin";
 import { errorMessage } from "@/lib/api/http";
 import { useLockedMutation } from "@/lib/useLockedMutation";
+import { UserDetailDrawer } from "./UserDetailDrawer";
 
 type UserLifecycle = "all" | "active" | "inactive" | "deleted";
 type CreateUserFormValues = AdminUserCreateIn & { confirm_password: string };
@@ -40,6 +41,7 @@ function deletionActorLabel(actorType: string | null): string {
 }
 
 export function UsersPage() {
+  const [detailId, setDetailId] = useState<string>();
   const { message } = App.useApp();
   const current = useCurrentAdmin();
   const queryClient = useQueryClient();
@@ -312,7 +314,7 @@ export function UsersPage() {
                 className="table-toolbar-search"
                 allowClear
                 aria-label="搜索用户"
-                placeholder="用户名、显示名称或邮箱"
+                placeholder="用户名、昵称、手机号或邮箱"
                 style={{ width: 240 }}
                 value={searchDraft}
                 onChange={(event) => setSearchDraft(event.target.value)}
@@ -333,7 +335,8 @@ export function UsersPage() {
             },
           }}
           columns={[
-            { title: "用户", dataIndex: "username", render: (_, row) => <div className="table-primary-cell"><Typography.Text strong>{row.display_name || row.username}</Typography.Text><Typography.Text type="secondary">{row.username}</Typography.Text></div> },
+            { title: "用户", dataIndex: "username", render: (_, row) => <div className="table-primary-cell"><Button type="link" onClick={() => setDetailId(row.id)}>{row.display_name || row.username}</Button><Typography.Text type="secondary">{row.username}</Typography.Text></div> },
+            { title: "已验证手机号", dataIndex: "phone_e164", render: (value) => value || "未绑定" },
             { title: "邮箱", dataIndex: "email", responsive: ["lg"], render: (value) => value || "-" },
             { title: "状态", dataIndex: "is_active", width: 110, render: (_value, row) => {
               if (lifecycle === "deleted") {
@@ -500,6 +503,7 @@ export function UsersPage() {
         {!sessions.isError && sessions.data && sessions.data.total_pages > 1 && <Pagination disabled={revokeSessionsMutation.isPending} current={sessionPage} pageSize={sessions.data.page_size} total={sessions.data.total} showSizeChanger={false} onChange={setSessionPage} />}
       </Drawer>
 
+      <UserDetailDrawer key={detailId} id={detailId} onClose={() => setDetailId(undefined)} />
     </PageFrame>
   );
 }

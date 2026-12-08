@@ -11,8 +11,8 @@ describe("web HTTP authentication boundary", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it.each([
-    ["POST", "/api/v1/users/me/password", "AUTH_INVALID_CREDENTIALS"],
-    ["DELETE", "/api/v1/users/me", "AUTH_INVALID_CREDENTIALS"],
+    ["POST", "/api/v1/auth/web/login", "AUTH_INVALID_CREDENTIALS"],
+    ["POST", "/api/v1/users/me/sessions/revoke", "AUTH_INVALID_CREDENTIALS"],
     ["GET", "/api/v1/users/me", "UNKNOWN_ERROR"],
   ])("preserves a business or unknown 401 for %s %s", async (method, path, code) => {
     const dispatch = vi.spyOn(window, "dispatchEvent");
@@ -23,7 +23,7 @@ describe("web HTTP authentication boundary", () => {
         originalCalls += 1;
         return HttpResponse.json({ code, message: "Current password is incorrect" }, { status: 401 });
       }),
-      http.post("http://localhost:3000/api/v1/auth/refresh", () => {
+      http.post("http://localhost:3000/api/v1/auth/web/refresh", () => {
         refreshCalls += 1;
         return ok({});
       }),
@@ -42,7 +42,7 @@ describe("web HTTP authentication boundary", () => {
         protectedCalls += 1;
         return HttpResponse.json({ code: "AUTH_REQUIRED" }, { status: 401 });
       }),
-      http.post("http://localhost:3000/api/v1/auth/refresh", () =>
+      http.post("http://localhost:3000/api/v1/auth/web/refresh", () =>
         HttpResponse.json({ code, message: "Try again later", request_id: "refresh-request" }, { status, headers: { "Retry-After": "5" } }),
       ),
     );
@@ -62,7 +62,7 @@ describe("web HTTP authentication boundary", () => {
         expect(request.headers.get("X-CSRF-Token")).toBe("new-csrf");
         return ok({ id: "user" });
       }),
-      http.post("http://localhost:3000/api/v1/auth/refresh", () => {
+      http.post("http://localhost:3000/api/v1/auth/web/refresh", () => {
         refreshCalls += 1;
         document.cookie = "pinjie_web_csrf=new-csrf";
         return ok({});
@@ -77,7 +77,7 @@ describe("web HTTP authentication boundary", () => {
     const dispatch = vi.spyOn(window, "dispatchEvent");
     server.use(
       http.get("http://localhost:3000/api/v1/users/me", () => HttpResponse.json({ code: "AUTH_REQUIRED" }, { status: 401 })),
-      http.post("http://localhost:3000/api/v1/auth/refresh", () =>
+      http.post("http://localhost:3000/api/v1/auth/web/refresh", () =>
         HttpResponse.json({ code: "AUTH_SESSION_REVOKED", request_id: "refresh-request" }, { status: 401 }),
       ),
     );

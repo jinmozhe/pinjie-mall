@@ -2,7 +2,7 @@
 
 ## 1. 适用范围
 
-本文适用于 `pinjie-mall` 的 Backend 与 Admin。本项目没有可运行的 Web 端，禁止创建或启动 Web 服务，禁止监听 3000 或其他 Web 端口。
+本文适用于 `pinjie-mall` 的 Backend 与 Admin；消费者 Web 的独立配置和渠道步骤见[消费者 Web 手册](consumer-web.md)。本地 Web 使用 3000，Admin 使用 3001，Backend 使用 18168。
 
 ## 2. 配置分层
 
@@ -16,7 +16,7 @@
 
 ## 3. Backend 本地配置
 
-从模板创建 `apps/backend/.env` 后，至少设置本机 PostgreSQL、Redis 和四个相互不同的认证密钥。`WEB_ORIGINS` 保留为后续小程序网关或浏览器调试来源的显式白名单，不启动 Web 服务，也不填写 3000 端口。
+从模板创建 `apps/backend/.env` 后，至少设置本机 PostgreSQL、Redis 和四个相互不同的浏览器认证密钥。`WEB_ORIGINS` 为消费者网站的显式来源白名单，与 Admin 来源隔离；微信 Bearer 使用另外的独立密钥。
 
 ```dotenv
 PROJECT_NAME="Pinjie Mall Backend"
@@ -25,7 +25,7 @@ DATABASE_URL=postgresql+asyncpg://pinjie_mall:your_password@localhost:5432/pinji
 TEST_DATABASE_URL=postgresql+asyncpg://pinjie_mall_test:your_password@localhost:5432/pinjie_mall_test
 REDIS_MODE=required
 REDIS_URL=redis://localhost:6379/0
-WEB_ORIGINS=["https://miniapp.example.com"]
+WEB_ORIGINS=["http://localhost:3000"]
 ADMIN_ORIGINS=["http://localhost:3001"]
 WEB_JWT_SECRET=<至少32字节且独立的密钥>
 ADMIN_JWT_SECRET=<至少32字节且独立的密钥>
@@ -33,7 +33,7 @@ WEB_TOKEN_HMAC_KEY=<至少32字节且独立的密钥>
 ADMIN_TOKEN_HMAC_KEY=<至少32字节且独立的密钥>
 ```
 
-`WEB_*` 认证变量是既有消费者会话配置名称，不表示允许 Web 服务或 Web 端口。后续小程序认证适配需要单独计划，不在本手册范围内。
+`WEB_*` 认证变量用于消费者网站 Cookie 会话，短信登录默认关闭。小程序使用独立 `MINIAPP_*` 认证配置，不与浏览器凭据混用。
 
 ## 4. 启动顺序
 
