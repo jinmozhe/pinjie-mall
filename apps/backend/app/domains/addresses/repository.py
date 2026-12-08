@@ -35,6 +35,11 @@ class AddressRepository:
             )
         ).one_or_none()
 
+    async def owner_id(self, address_id: UUID) -> UUID | None:
+        return (
+            await self.session.scalars(select(UserAddress.user_id).where(UserAddress.id == address_id))
+        ).one_or_none()
+
     async def flush(self) -> None:
         await self.session.flush()
 

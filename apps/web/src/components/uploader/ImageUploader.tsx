@@ -1,6 +1,6 @@
 "use client";
 
-import type { AssetRead, UploadScene } from "@pinjie/api-client";
+import type { ConsumerAvatarAssetRead, UploadScene } from "@pinjie/api-client";
 import { Upload } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
@@ -11,7 +11,7 @@ import { errorMessage } from "@/lib/api/http";
 export type ImageUploaderProps = {
   value?: string | null;
   onChange?: (url: string) => void;
-  onUploaded?: (asset: AssetRead) => void;
+  onUploaded?: (asset: ConsumerAvatarAssetRead) => void;
   scene?: UploadScene;
   disabled?: boolean;
   maxSizeMb?: number;
@@ -24,7 +24,7 @@ export function ImageUploader({
   value,
   onChange,
   onUploaded,
-  scene = "attachment",
+  scene = "avatar",
   disabled = false,
   maxSizeMb = 5,
   shape = "image",

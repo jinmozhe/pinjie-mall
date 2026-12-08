@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import Taro from '@tarojs/taro'
 import { Button, ScrollView, Text, View } from '@tarojs/components'
 import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query'
-import type { PageResultPublicProductRead, ResponseModelPageResultPublicProductRead } from '@pinjie/api-client'
+import type { PageResultPublicProductRead, ResponseModelPageResultPublicProductRead, PublicProductsApiV1ProductsGetData } from '@pinjie/api-client'
 import { Icon } from '@/components/Icon'
 import { ProductImage } from '@/components/ProductImage'
 import { QueryState } from '@/components/QueryState'
@@ -47,9 +47,10 @@ function layout(): Promise<{ viewport: Rect; content: Rect; rows: Rect[]; scroll
 const rendered = () => new Promise<void>((resolve) => Taro.nextTick(resolve))
 
 export function CategoryProducts({
-  categoryId, keyword, scope, visible, revision, filters, refreshing, onRefresh, clearSearch, searchAll,
+  categoryId, keyword, sort, scope, visible, revision, filters, refreshing, onRefresh, clearSearch, searchAll,
 }: {
   categoryId?: string; keyword: string; scope: string; visible: boolean; revision: number; filters: ReactNode
+  sort?: NonNullable<PublicProductsApiV1ProductsGetData['query']>['sort']
   refreshing: boolean; onRefresh: () => void; clearSearch: () => void; searchAll: () => void
 }) {
   const [scrollTop, setScrollTop] = useState(0)
@@ -71,11 +72,11 @@ export function CategoryProducts({
     return () => { live.current = false; commitWaiter.current?.resolve(); commitWaiter.current = undefined }
   }, [])
   const query = useInfiniteQuery({
-    queryKey: ['catalog', 'category-products', categoryId ?? 'all', keyword, revision],
+    queryKey: ['catalog', 'category-products', categoryId ?? 'all', keyword, sort, revision],
     initialPageParam: 1,
     queryFn: async ({ pageParam, signal }) => {
       const page = await getPublic<ResponseModelPageResultPublicProductRead>(
-        `/products?page=${pageParam}&page_size=${CATEGORY_PAGE_SIZE}${categoryId ? `&category_id=${encodeURIComponent(categoryId)}` : ''}${keyword ? `&search=${encodeURIComponent(keyword)}` : ''}`, signal,
+        `/products?page=${pageParam}&page_size=${CATEGORY_PAGE_SIZE}${categoryId ? `&category_id=${encodeURIComponent(categoryId)}` : ''}${keyword ? `&search=${encodeURIComponent(keyword)}` : ''}${sort ? `&sort=${sort}` : ''}`, signal,
       )
       if (page.page !== pageParam || page.page_size !== CATEGORY_PAGE_SIZE) throw new Error('商品分页响应无效，请刷新后重试')
       if (pageParam > 1 && !page.items.length) throw new Error('商品列表已变化，请刷新商品')
@@ -207,7 +208,7 @@ export function CategoryProducts({
             const price = productPrice(product)
             return <View id={`product-${product.id}`} key={product.id} className='category-product-row'
               role='button' ariaLabel={`查看${product.name}详情`} onClick={() => { void openProduct(product.id) }}>
-              <View className='category-product-image'><ProductImage url={product.images[0]} /></View>
+              <View className='category-product-image'><ProductImage url={product.thumbnail_images?.[0] ?? product.images[0]} /></View>
               <View className='category-product-info'>
                 <View className='category-product-name'>{product.name}</View>
                 <View className='category-product-meta'>{product.product_type === 'physical' ? '实物商品' : '虚拟商品'}{price.multiple ? ' · 多规格可选' : ''}</View>

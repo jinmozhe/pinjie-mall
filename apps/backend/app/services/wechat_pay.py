@@ -1,8 +1,9 @@
 """Transaction orchestration for the ordinary-merchant WeChat payment channel."""
 
 import hashlib
+import ipaddress
 from datetime import UTC, datetime, timedelta
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from uuid import UUID
 
 import httpx
@@ -65,18 +66,42 @@ class WechatPaymentService:
         }
 
     def validate_context(self, attempt: PaymentAttempt) -> None:
+        expected_app = (
+            self.settings.wechat_app_id
+            if attempt.channel_context.get("trade_type", "jsapi") == "jsapi"
+            else self.settings.wechat_web_app_id
+        )
         if (
             attempt.channel != "wechat"
             or attempt.channel_context.get("merchant_id") != self.settings.wechat_pay_mch_id
-            or attempt.channel_context.get("app_id") != self.settings.wechat_app_id
+            or attempt.channel_context.get("app_id") != expected_app
         ):
             raise PayProtocolError("历史支付配置与当前商户不一致，需人工核对", status=409)
 
     def read_attempt(self, attempt: PaymentAttempt) -> PaymentAttemptRead:
         result = PaymentAttemptRead.model_validate(attempt)
+        trade_type = attempt.channel_context.get("trade_type", "jsapi")
+        if trade_type not in {"jsapi", "native", "h5"}:
+            raise PayProtocolError("支付类型无效", status=409)
+        result.trade_type = "native" if trade_type == "native" else "h5" if trade_type == "h5" else "jsapi"
+        result.payment_url = None
+        if (
+            trade_type != "jsapi"
+            and attempt.status == "pending"
+            and not attempt.close_requested
+            and attempt.channel_expires_at
+            and attempt.channel_expires_at > datetime.now(UTC)
+        ):
+            self.validate_context(attempt)
+            if self.settings.wechat_web_pay_enabled and self.client:
+                result.payment_url = attempt.payment_url
+                result.payment_url_expires_at = attempt.channel_expires_at
+        elif trade_type != "jsapi" and attempt.status == "pending":
+            result.unavailable_reason = "支付链接已到期或正在关闭，请查询原交易后重新发起付款"
         if (
             self.client
             and self.settings.wechat_pay_enabled
+            and trade_type == "jsapi"
             and attempt.status == "pending"
             and not attempt.close_requested
             and attempt.prepay_id
@@ -110,15 +135,33 @@ class WechatPaymentService:
                     attempt = next((row for row in wechat_rows if row.id == order.accepted_payment_attempt_id), None)
             return PaymentStatusRead(
                 enabled=self.settings.wechat_pay_enabled and self.client is not None,
+                web_enabled=self.settings.wechat_web_pay_enabled and self.client is not None,
                 attempt=self.read_attempt(attempt) if attempt else None,
                 wechat_transaction_id=attempt.channel_transaction_id
                 if attempt and attempt.status == "succeeded"
                 else None,
-                wechat_receipt_enabled=self.settings.wechat_shipping_enabled,
+                wechat_receipt_enabled=bool(
+                    self.settings.wechat_shipping_enabled
+                    and attempt
+                    and attempt.channel_context.get("trade_type", "jsapi") == "jsapi"
+                ),
             )
 
-    async def initiate(self, user_id: UUID, order_id: UUID, data: PaymentAttemptCreate) -> PaymentAttemptRead:
-        if data.channel != "wechat" or not self.settings.wechat_pay_enabled:
+    async def initiate(
+        self, user_id: UUID, order_id: UUID, data: PaymentAttemptCreate, *, client_ip: str | None = None
+    ) -> PaymentAttemptRead:
+        enabled = (
+            self.settings.wechat_pay_enabled if data.trade_type == "jsapi" else self.settings.wechat_web_pay_enabled
+        )
+        if data.trade_type != "jsapi" and (data.channel != "wechat" or not enabled):
+            raise PayProtocolError("网页支付渠道尚未开放", status=503)
+        if data.trade_type == "h5":
+            try:
+                if client_ip is None or not ipaddress.ip_address(client_ip).is_global:
+                    raise ValueError("missing public payer IP")
+            except ValueError:
+                raise PayProtocolError("H5 支付需要可信的消费者公网 IP", status=409) from None
+        if data.channel != "wechat" or not enabled:
             return await self.lifecycle.initiate_payment(user_id, order_id, data)
         self.require_client()
         async with transaction_scope(self.session):
@@ -129,7 +172,11 @@ class WechatPaymentService:
                 raise AppException(status_code=404, code=ErrorCode.ORDER_NOT_FOUND, message="订单不存在")
             existing = await self.repository.payment_by_request(user_id, data.request_id, lock=True)
             if existing is not None:
-                if existing.order_id != order_id or existing.channel != "wechat":
+                if (
+                    existing.order_id != order_id
+                    or existing.channel != "wechat"
+                    or existing.channel_context.get("trade_type", "jsapi") != data.trade_type
+                ):
                     raise AppException(
                         status_code=409, code=ErrorCode.ORDER_REQUEST_CONFLICT, message="支付请求归属冲突"
                     )
@@ -140,29 +187,46 @@ class WechatPaymentService:
                 )
             for active in await self.repository.payment_attempts_for_order(order_id, lock=True):
                 if active.status in {"created", "pending", "unknown", "succeeded"}:
+                    if active.channel_context.get("trade_type", "jsapi") != data.trade_type:
+                        raise PayProtocolError("订单已有其他方式的支付意图，请完成或关闭原交易", status=409)
                     return self.read_attempt(active)
             if order.expires_at <= datetime.now(UTC) + timedelta(seconds=65):
                 raise AppException(
                     status_code=409, code=ErrorCode.ORDER_EXPIRED, message="订单剩余支付时间不足，请等待订单关闭"
                 )
-            identity = await WechatIdentityRepository(self.session).for_user(user_id, self.settings.wechat_app_id or "")
-            if identity is None:
-                raise PayProtocolError("当前账户缺少对应小程序的微信身份", status=409)
+            if data.trade_type == "jsapi":
+                identity = await WechatIdentityRepository(self.session).for_user(
+                    user_id, self.settings.wechat_app_id or ""
+                )
+                if identity is None:
+                    raise PayProtocolError("当前账户缺少对应小程序的微信身份", status=409)
+                context = self.snapshot(identity.subject_id)
+            else:
+                context = {
+                    "schema_version": 1,
+                    "merchant_id": self.settings.wechat_pay_mch_id,
+                    "app_id": self.settings.wechat_web_app_id,
+                    "config_version": self.settings.wechat_pay_config_version,
+                    "trade_type": data.trade_type,
+                    "client_ip": client_ip if data.trade_type == "h5" else None,
+                }
             cents(order.total_amount)
             attempt = PaymentAttempt(
                 id=new_uuid7(),
                 order_id=order_id,
                 user_id=user_id,
                 request_id=data.request_id,
-                request_hash=payload_hash({"channel": data.channel}),
+                request_hash=payload_hash({"channel": data.channel, "trade_type": data.trade_type}),
                 channel="wechat",
                 merchant_reference=new_uuid7().hex,
                 status="created",
                 amount=order.total_amount,
                 currency=order.currency,
-                channel_context=self.snapshot(identity.subject_id),
+                channel_context=context,
                 revision=1,
-                channel_expires_at=order.expires_at,
+                channel_expires_at=min(order.expires_at, datetime.now(UTC) + timedelta(minutes=5))
+                if data.trade_type == "h5"
+                else order.expires_at,
                 close_requested=False,
             )
             await self.repository.save(attempt)
@@ -219,6 +283,7 @@ class WechatPaymentService:
         attempt.status, attempt.revision = status, attempt.revision + 1
         if status == "closed":
             attempt.prepay_id = None
+            attempt.payment_url = None
         await self.repository.save(attempt)
         await self.repository.save(
             PaymentEvent(
@@ -245,7 +310,7 @@ class WechatPaymentService:
         client = self.require_client()
         async with transaction_scope(self.session):
             attempt = await self.locked_payment(attempt_id)
-            if attempt.status in {"closed", "succeeded", "unavailable"} or attempt.prepay_id:
+            if attempt.status in {"closed", "succeeded", "unavailable"} or attempt.prepay_id or attempt.payment_url:
                 return
             now = datetime.now(UTC)
             if attempt.submission_started_at is not None:
@@ -263,33 +328,59 @@ class WechatPaymentService:
                 if attempt.submission_started_at is None:
                     await self.transition(attempt, "closed", "提交前支付窗口已关闭")
                 return
-            identity = await WechatIdentityRepository(self.session).for_user(
-                attempt.user_id, self.settings.wechat_app_id or ""
-            )
-            if identity is None or hashlib.sha256(
-                identity.subject_id.encode()
-            ).hexdigest() != attempt.channel_context.get("payer_hash"):
-                raise PayProtocolError("支付者身份发生变化", status=409)
+            trade_type = str(attempt.channel_context.get("trade_type", "jsapi"))
             request: dict[str, object] = {
-                "appid": self.settings.wechat_app_id,
+                "appid": attempt.channel_context["app_id"],
                 "mchid": self.settings.wechat_pay_mch_id,
                 "description": "商城订单",
                 "out_trade_no": attempt.merchant_reference,
                 "time_expire": attempt.channel_expires_at.isoformat(),
                 "notify_url": self.settings.wechat_pay_notify_url,
                 "amount": {"total": cents(attempt.amount), "currency": attempt.currency},
-                "payer": {"openid": identity.subject_id},
             }
+            if trade_type == "jsapi":
+                identity = await WechatIdentityRepository(self.session).for_user(
+                    attempt.user_id, self.settings.wechat_app_id or ""
+                )
+                if identity is None or hashlib.sha256(
+                    identity.subject_id.encode()
+                ).hexdigest() != attempt.channel_context.get("payer_hash"):
+                    raise PayProtocolError("支付者身份发生变化", status=409)
+                request["payer"] = {"openid": identity.subject_id}
+            elif trade_type == "h5":
+                request["scene_info"] = {
+                    "payer_client_ip": attempt.channel_context["client_ip"],
+                    "h5_info": {"type": "Wap"},
+                }
+            elif trade_type != "native":
+                raise PayProtocolError("支付类型无效", status=409)
             attempt.submission_started_at = now
             await self.transition(attempt, "unknown", "下单请求已领取，等待渠道确认")
-        response = await client.request("POST", "/v3/pay/transactions/jsapi", request)
-        prepay_id = response.get("prepay_id")
-        if not isinstance(prepay_id, str) or not 1 <= len(prepay_id) <= 128:
+        response = await client.request("POST", f"/v3/pay/transactions/{trade_type}", request)
+        value = response.get(
+            "prepay_id" if trade_type == "jsapi" else "code_url" if trade_type == "native" else "h5_url"
+        )
+        if not isinstance(value, str) or not 1 <= len(value) <= (128 if trade_type == "jsapi" else 2048):
             raise PayProtocolError()
+        if trade_type != "jsapi":
+            parsed = urlsplit(value)
+            if trade_type == "native":
+                valid = parsed.scheme == "weixin" and parsed.netloc == "wxpay" and parsed.path == "/bizpayurl"
+            else:
+                valid = (
+                    parsed.scheme == "https"
+                    and parsed.netloc == "wx.tenpay.com"
+                    and parsed.path == "/cgi-bin/mmpayweb-bin/checkmweb"
+                )
+            if not valid or parsed.username or parsed.password or parsed.fragment:
+                raise PayProtocolError("支付地址未通过校验")
         async with transaction_scope(self.session):
             attempt = await self.locked_payment(attempt_id)
             if attempt.status not in {"succeeded", "closed"}:
-                attempt.prepay_id = prepay_id
+                if trade_type == "jsapi":
+                    attempt.prepay_id = value
+                else:
+                    attempt.payment_url = value
                 attempt.unavailable_reason = None
                 await self.transition(attempt, "pending", "微信预支付会话已确认")
 
@@ -391,8 +482,15 @@ class WechatPaymentService:
         self.validate_context(attempt)
         if (
             payment.mchid != self.settings.wechat_pay_mch_id
-            or payment.appid != self.settings.wechat_app_id
+            or payment.appid != attempt.channel_context.get("app_id")
             or payment.out_trade_no != attempt.merchant_reference
+            or (
+                payment.trade_type is not None
+                and payment.trade_type
+                != {"jsapi": "JSAPI", "native": "NATIVE", "h5": "MWEB"}[
+                    str(attempt.channel_context.get("trade_type", "jsapi"))
+                ]
+            )
         ):
             raise PayProtocolError("微信订单商户或应用归属不匹配", status=409)
 
@@ -407,6 +505,7 @@ class WechatPaymentService:
             )
             if (
                 payment.trade_state != "SUCCESS"
+                or payment.trade_type is None
                 or not payment.transaction_id
                 or not payment.success_time
                 or payment.success_time.tzinfo is None
@@ -414,7 +513,10 @@ class WechatPaymentService:
                 or not payment.amount
                 or payment.amount.total != cents(attempt.amount)
                 or payment.amount.currency != attempt.currency
-                or digest != attempt.channel_context.get("payer_hash")
+                or (
+                    attempt.channel_context.get("trade_type", "jsapi") == "jsapi"
+                    and digest != attempt.channel_context.get("payer_hash")
+                )
             ):
                 raise PayProtocolError("微信支付资金事实不匹配", status=409)
             await self.lifecycle.confirm_verified_payment_in_open_transaction(
@@ -449,7 +551,7 @@ class WechatPaymentService:
             else:
                 payment = PayTransaction.model_validate(data)
                 if (
-                    payment.appid != self.settings.wechat_app_id
+                    payment.appid not in {self.settings.wechat_app_id, self.settings.wechat_web_app_id}
                     or payment.trade_state != "SUCCESS"
                     or payment.payer is None
                 ):

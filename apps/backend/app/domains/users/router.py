@@ -48,7 +48,9 @@ async def phone_bind(
     )
 
 
-@router.get("/sessions", response_model=ResponseModel[ConsumerLoginSessionsRead], summary="分页查询本人小程序登录会话")
+@router.get(
+    "/sessions", response_model=ResponseModel[ConsumerLoginSessionsRead], summary="分页查询本人当前客户端类型的登录会话"
+)
 async def login_sessions(
     service: ConsumerAccount,
     current: UserPrincipal,
@@ -64,7 +66,7 @@ async def login_sessions(
 @router.post(
     "/sessions/revoke",
     response_model=ResponseModel[ConsumerSessionRevocationRead],
-    summary="撤销本人已确认的其他小程序会话集合",
+    summary="撤销本人已确认的同类型其他会话集合",
 )
 async def revoke_login_sessions(
     payload: ConsumerSessionTargets,
@@ -104,7 +106,7 @@ async def account_closure_precheck(
     return success_response(data=await service.closure_precheck(current.user.id), request_id=current_request_id())
 
 
-@router.patch("", response_model=ResponseModel[ConsumerUserRead], summary="修改本人小程序昵称")
+@router.patch("", response_model=ResponseModel[ConsumerUserRead], summary="修改本人昵称")
 async def profile_update(
     payload: ConsumerProfileUpdate, service: ConsumerProfile, current: UserPrincipal
 ) -> ResponseModel[ConsumerUserRead]:

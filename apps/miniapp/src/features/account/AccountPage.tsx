@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon'
 import { AccountFrame } from '@/components/AccountFrame'
 import { beginAuthentication } from '@/lib/auth-navigation'
 import { useSession } from '@/lib/session'
+import { StoreContent } from '@/features/content'
 import { AccountSummary, SignedInSummary } from './AccountSummary'
 import { orderEntries, serviceEntries } from './entries'
 import './account.scss'
@@ -47,6 +48,7 @@ export function AccountPage() {
         </Button>)}
       </View>
     </View>
+    <StoreContent placement='mine' />
     <View className='account-brand'><View /><View>拼捷商城</View><View /></View>
   </AccountFrame>
 }

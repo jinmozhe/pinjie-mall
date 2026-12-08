@@ -1,10 +1,13 @@
 import uuid
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.pagination import PageResult
+
+ImageProfileName = Literal["product_gallery", "product_detail", "ad_banner", "content_block", "logo_icon", "avatar"]
 
 
 class UploadScene(StrEnum):
@@ -38,6 +41,8 @@ class AssetRead(BaseModel):
     frame_count: int | None = Field(default=None, gt=0, description="服务端完整解码确认的帧数，未处理为空")
     file_hash: str = Field(description="文件内容的 SHA-256 哈希值")
     url: str = Field(description="文件的公开访问 URL 或站内路径")
+    thumb_url: str | None = Field(default=None, description="派生缩略图地址；无派生图时使用主图")
+    thumb_size: int | None = Field(default=None, gt=0, description="派生缩略图字节数")
     scene: UploadScene = Field(description="受控的文件使用场景")
     created_at: datetime = Field(description="创建时间")
     updated_at: datetime = Field(description="最近更新时间")

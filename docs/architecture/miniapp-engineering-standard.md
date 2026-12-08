@@ -70,7 +70,7 @@ Taro 传递 normalize-url 2.0.1 的 query-string 使用限定为 parse/stringify
 
 公开 `project.config.json` 已登记实际微信 AppID，以该配置为准；登记不证明主体资格、平台权限、隐私指引、合法域名或发布验收完成。项目配置指向 dist/ 并排除打包 .map 文件。开发 API 与资源源站默认明确为 `http://127.0.0.1:18168`；可用公开 TARO_APP_API_BASE_URL 与 TARO_APP_ASSET_BASE_URL 覆盖，生产必须显式配置 HTTPS 源站。图片仅允许配置资源源站的绝对 URL 或站内路径，不自动信任其他 CDN。
 
-根 dev 保持 Admin 入口，Backend 本机使用已有 18168，Admin 使用 3001。小程序真机连接可达且符合微信配置的 HTTPS 服务；手机 localhost 不指向电脑。禁止启动 Web、H5 或监听 3000。
+根 dev 保持 Admin 入口，Backend 本机使用 18168，Admin 使用 3001，消费者 Web 为独立应用并使用 3000。小程序真机连接可达且符合微信配置的 HTTPS 服务；手机 localhost 不指向电脑。小程序工程只面向 weapp，不新增 Taro H5 构建来代替独立 Web。
 
 ## 4. 代码与依赖边界
 

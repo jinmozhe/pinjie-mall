@@ -1,4 +1,5 @@
 import type {
+  ProductDeleteCheckRead, VersionedBatch,
   OrdersPageApiV1AdminOrdersGetData, CommerceExportRead, SelectedCommerceIds,
   PageResultPaymentAttemptRead, PageResultReconciliationRecordRead, PageResultMemberProfileRead,
   PageResultCommissionRead, PageResultAdminWalletRead, PageResultWalletLedgerRead,
@@ -27,6 +28,7 @@ import type {
   CommissionDistributionRuleRead, CommissionDistributionRuleCreate,
   PageResultRefundAttemptRead,
   PageResultDurableTaskRead,
+  OrderShippingSettingRead, OrderShippingSettingUpdate,
 } from "@pinjie/api-client";
 
 import { apiRequest, jsonBody } from "./http";
@@ -49,6 +51,11 @@ export function queryString(values: Record<string, string | number | boolean | n
 }
 
 export const commerceApi = {
+  productDeleteCheck: (id: string) => apiRequest<ProductDeleteCheckRead>(`/api/v1/admin/products/${id}/delete-check`),
+  deleteProducts: (payload: VersionedBatch) => apiRequest<BatchCompleted>("/api/v1/admin/products/delete/batch", { method: "POST", body: jsonBody(payload) }),
+  orderShipping: () => apiRequest<OrderShippingSettingRead>("/api/v1/admin/settings/order-shipping"),
+  updateOrderShipping: (input: OrderShippingSettingUpdate) =>
+    apiRequest<OrderShippingSettingRead>("/api/v1/admin/settings/order-shipping", { method: "PUT", body: jsonBody(input) }),
   export: (resource: CommerceResource, input: SelectedCommerceIds) => apiRequest<CommerceExportRead>(`/api/v1/admin/${resource}/export`, { method: "POST", body: jsonBody(input) }),
   payments: (filters: CommerceFilters) => apiRequest<PageResultPaymentAttemptRead>(`/api/v1/admin/payments?${queryString(filters)}`),
   reconciliations: (filters: CommerceFilters) => apiRequest<PageResultReconciliationRecordRead>(`/api/v1/admin/reconciliation-records?${queryString(filters)}`),

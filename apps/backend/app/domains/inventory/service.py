@@ -28,6 +28,21 @@ class InventoryService:
     async def initialize(self, sku_id: UUID) -> None:
         await self.repository.save(InventoryAccount(sku_id=sku_id, available=0, reserved=0, revision=1))
 
+    async def delete_unused_in_open_transaction(self, sku_ids: list[UUID]) -> None:
+        accounts = await self.repository.accounts(sorted(sku_ids))
+        if len(accounts) != len(sku_ids):
+            raise AppException(status_code=409, code=ErrorCode.INVENTORY_NOT_FOUND, message="库存账户不完整")
+        for account in accounts:
+            _, movements = await self.repository.history(account.sku_id, 1, 1)
+            if account.available or account.reserved or movements:
+                raise AppException(
+                    status_code=409,
+                    code=ErrorCode.INVENTORY_QUANTITY_REJECTED,
+                    message="存在库存或不可变库存流水，禁止删除",
+                )
+        for account in accounts:
+            await self.repository.delete_empty_account(account)
+
     async def read(self, sku_id: UUID) -> InventoryRead:
         account = await self.repository.get(sku_id)
         if account is None:

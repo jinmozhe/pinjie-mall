@@ -224,6 +224,7 @@ class WholesalePrice(CatalogInput):
 
 class SkuFields(CatalogInput):
     code: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
+    image_asset_id: UUID | None = Field(default=None, description="可选规格图片资产，空值使用商品轮播主图")
     price: Money
     cost_price: Money | None = None
     market_price: Money | None = None

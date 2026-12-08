@@ -9,7 +9,7 @@ import time
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -51,6 +51,7 @@ class PayTransaction(BaseModel):
     out_trade_no: str
     transaction_id: str | None = None
     trade_state: str
+    trade_type: Literal["JSAPI", "NATIVE", "MWEB"] | None = None
     success_time: datetime | None = None
     amount: PayAmount | None = None
     payer: PayPayer | None = None

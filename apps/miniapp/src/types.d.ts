@@ -8,6 +8,6 @@ declare module '@nutui/icons-react-taro/dist/es/icons/configure' {
 }
 declare namespace JSX {
   interface IntrinsicElements {
-    'mp-html': { content: string; selectable?: boolean; 'copy-link'?: boolean; 'use-anchor'?: boolean; 'container-style'?: string }
+    'mp-html': { content: string; domain?: string; selectable?: boolean; 'copy-link'?: boolean; 'use-anchor'?: boolean; 'container-style'?: string; onLinktap?: (event: { detail: { 'data-target'?: string } }) => void }
   }
 }

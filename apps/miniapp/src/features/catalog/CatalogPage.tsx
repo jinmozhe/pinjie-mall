@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Taro, { useDidHide, useDidShow, usePullDownRefresh } from '@tarojs/taro'
-import { Image, Text, View } from '@tarojs/components'
+import { Image, Input, Text, View } from '@tarojs/components'
 import { useQuery } from '@tanstack/react-query'
 import type { ResponseModelListCategoryRead, ResponseModelListPublicProductRead } from '@pinjie/api-client'
 import { getPublic } from '@/lib/api'
@@ -10,6 +10,8 @@ import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/Button'
 import { ProductImage } from '@/components/ProductImage'
 import { assetUrl } from '@/platform/media'
+import { StoreContent } from '@/features/content'
+import { openCatalogTab } from '@/lib/catalog-navigation'
 import { CategoryPage } from './CategoryPage'
 import { openCategoryTab } from './navigation'
 
@@ -57,7 +59,7 @@ function ProductPage({ visible }: { visible: boolean }) {
         }}>去分类逛逛</Button>
       </View> : <View className='catalog-grid'>
         {data.map((product) => <View key={product.id} className='product-card' onClick={() => { void Taro.navigateTo({ url: `/subpackages/catalog/detail/index?id=${encodeURIComponent(product.id)}` }) }}>
-          <ProductImage url={product.images[0]} />
+          <ProductImage url={product.thumbnail_images?.[0] ?? product.images[0]} />
           <View className='product-card-body'>
             <View className='product-name'>{product.name}</View>
             <View className='price-small'>{priceLabel(product.skus.filter((sku) => sku.is_active).map((sku) => sku.price))}</View>
@@ -75,6 +77,13 @@ export function CatalogPage({ categoryMode = false, initialCategory }: { categor
 
 function HomeCatalogPage() {
   const [visible, setVisible] = useState(true)
+  const [search, setSearch] = useState('')
+  const [searchError, setSearchError] = useState('')
+  async function searchProducts() {
+    setSearchError('')
+    try { await openCatalogTab(undefined, search) }
+    catch { setSearchError('打开搜索失败，请重试') }
+  }
   useDidShow(() => { setVisible(true) })
   useDidHide(() => { setVisible(false); void queryClient.cancelQueries({ queryKey: ['catalog', 'home-recommendations'] }) })
   const categories = useQuery({ queryKey: ['catalog', 'categories'], queryFn: ({ signal }) => getPublic<ResponseModelListCategoryRead>('/product-categories', signal), enabled: visible })
@@ -82,6 +91,7 @@ function HomeCatalogPage() {
     void Promise.all([
       queryClient.invalidateQueries({ queryKey: ['catalog', 'home-recommendations'] }),
       queryClient.invalidateQueries({ queryKey: ['catalog', 'categories'] }),
+      queryClient.invalidateQueries({ queryKey: ['content'] }),
     ]).finally(() => Taro.stopPullDownRefresh())
   })
   const homeCategories = categories.data?.filter((item) => !item.parent_id).slice(0, 8) ?? []
@@ -89,6 +99,12 @@ function HomeCatalogPage() {
   return <View className='page'>
     <View className='title'>拼捷商城</View>
     <View className='muted'>认真挑选，安心生活</View>
+    <View className='category-search'>
+      <Input className='category-search-input' ariaLabel='搜索商品名称' placeholder='搜索商品名称' maxlength={200} value={search} confirmType='search' onInput={(event) => setSearch(event.detail.value)} onConfirm={() => { void searchProducts() }} />
+      <Button type='primary' onClick={() => { void searchProducts() }}>搜索</Button>
+    </View>
+    {searchError && <View role='alert'>{searchError}</View>}
+    <StoreContent placement='home' />
     {categories.isPending && <QueryState title={categories.fetchStatus === 'paused' ? '等待网络连接' : '正在加载分类'} />}
     {categories.isError && <QueryState title='分类加载失败' error={categories.error} retry={() => { void categories.refetch() }} />}
     {categories.data && !categories.isError && <>

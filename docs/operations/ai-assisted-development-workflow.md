@@ -171,7 +171,7 @@ AI 按五类信号扩展读取范围。
 
 - `apps/backend/**` 触发 Backend 规则。
 - `apps/admin/**` 触发 Admin 规则。
-- `apps/web/**` 触发 Web 规则（当前已全面停用冻结，完全禁止开发与启动）。
+- `apps/web/**` 触发消费者 Web 规则，读取身份、BFF、业务恢复与渠道配置边界。
 - `packages/api-client/**` 或 `openapi.json` 触发 API 契约链检查。
 - `apps/backend/alembic/**` 或 Model 变化触发数据库和迁移规则。
 - `.github/workflows/**`、Compose、Dockerfile 触发发布、供应链和生产边界。
@@ -473,7 +473,7 @@ Admin 保留 Ant Design 与 ProComponents。不能因为 Web 使用另一套 UI 
 
 ### 13.2 Web
 
-本项目定位为微信小程序商城，应用层完全不需要 Web 端，`apps/web` 已停用并冻结，完全禁止启动 Web 服务与端口。前阶段集中实现后端与管理后台，小程序端前阶段先不开发，因此不执行 Web 实现流程。
+本项目为自营电商，`apps/web` 提供消费者网站，与小程序共享后端业务。实施前读取 `apps/web/AGENTS.md`、本指南第 17 节、产品基线、模块边界和认证规范，按目标页面读取既有组件、Query、BFF 白名单和生成契约。腾讯云短信及微信 Native/H5 接入见[消费者 Web 手册](consumer-web.md)；默认运行 typecheck、lint，其他验证按当前任务授权。
 
 ## 14. 跨栈 API 契约链
 
@@ -581,7 +581,7 @@ AI 必须完成：
 默认自动验证范围固定为轻量门禁，风险增加不会自动扩大为重型验证：
 
 ```text
-Admin / Miniapp / frozen Web: typecheck + lint
+Admin / Miniapp / Web: typecheck + lint
 Backend: Ruff + format + Mypy + import boundaries + compile + app import
 公开 API: OpenAPI + API Client + breaking / drift
 治理变更: documents + workspace + boundaries + text + Markdown

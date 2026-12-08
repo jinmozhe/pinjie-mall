@@ -94,7 +94,12 @@ class UserRepository:
         if search:
             pattern = f"%{search}%"
             filters.append(
-                or_(User.username.ilike(pattern), User.display_name.ilike(pattern), User.email.ilike(pattern))
+                or_(
+                    User.username.ilike(pattern),
+                    User.display_name.ilike(pattern),
+                    User.email.ilike(pattern),
+                    User.phone_e164.ilike(pattern),
+                )
             )
         total = int((await self.session.scalar(select(func.count()).select_from(User).where(*filters))) or 0)
         statement = (

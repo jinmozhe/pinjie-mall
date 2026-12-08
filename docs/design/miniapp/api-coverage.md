@@ -2,7 +2,7 @@
 
 ## 核对依据与适用范围
 
-核对日期为 2026-10-09。本次只读根 [OpenAPI](../../../openapi.json)、Backend Router、Schema、Service 与数据库状态约束，不启动后端，不调用真实接口，不读取数据库或用户资料。接口存在代表有本地契约与实现，不代表微信调用、环境、渠道或业务验收已经通过。
+初始核对日期为 2026-10-09，2026-12-08 同步身份、支付与开发库迁移事实。依据根 [OpenAPI](../../../openapi.json)、源码和[整合计划](../../../plans/2026-12-07_自营商城多端整合计划.md)。接口存在代表有本地契约与实现，不代表微信调用、渠道或业务验收已经通过。
 
 页面、弹层与状态图片清单见[完整设计目录](catalog-v2.md)，离线图片浏览见[图集](gallery-v2.html)。图集和设计元数据中的方法与路径均从当前根契约核验；元数据只登记设计图片与证据，不定义第二套 API、DTO 或业务政策。
 
@@ -13,15 +13,15 @@
 ## 全局身份与资金边界
 
 - 身份、基础交易、履约售后与评价已并入原业务路径并统一使用 ConsumerBearer，默认微信登录关闭；本人订单履约组合分页、确认收货、整单售后记录与请求恢复、评价资格已接入。下表为统一后的实际消费者路径，详见[身份手册](../../operations/miniapp-identity-and-content.md)和[履约售后手册](../../operations/miniapp-fulfillment-and-aftersales.md)。账户设置、本人会话及只读注销前置已有源码，详见[账户安全手册](../../operations/miniapp-account-security.md)；实际注销关闭，不要求无密码账户填不存在的密码。
-- 真实微信支付调起参数、通知和查单尚未接通。`PaymentAttemptRead` 没有微信调起字段，当前创建意图明确返回 `unavailable`。成功与确认中的支付图是目标恢复流程，无法直接运行。
-- 退款申请、审核、内部补偿有本地实现，真实退款渠道未接通。消费者安全投影已分开申请/执行/资金状态；`approved` 只代表审核通过，正额资金仅渠道 succeeded 且有确认时间才显示已确认；零金额 completed 明确无资金退回。动态渠道恢复未验收。
+- 微信支付调起参数、持久通知、查关单及恢复已有源码，`PaymentAttemptRead` 已提供本人收银台参数；渠道默认关闭，未启用时返回 `unavailable`。真实支付及微信平台未验收，图片不能证明渠道可用。
+- 退款申请、审核、微信退款适配和内部补偿有本地实现，真实退款未验收。消费者安全投影已分开申请/执行/资金状态；`approved` 只代表审核通过，正额资金仅渠道 succeeded 且有确认时间才显示已确认；零金额 completed 明确无资金退回。
 - 提现申请、审核和带凭证的人工完成已有实现，真实自动打款和收款目标接入未完成。小程序历史查询已有源码，`succeeded` 且有确认时间才显示人工或渠道确认；`approved` 不表示到账，新提现申请继续关闭。资料与资金领域入口见[接入手册](../../operations/miniapp-profile-and-finance.md)。
 
 ## 页面能力矩阵
 
 | 页面组 | 现有消费端方法与路径 | 设计采用的信息与操作 | 尚需补齐或限制 |
 | --- | --- | --- | --- |
-| 首页/分类 | `GET /api/v1/product-categories`、`GET /api/v1/products/recommended`、`GET /api/v1/products` | 分类名称、父子关系、图标、完整推荐商品数组、分类分页商品、基础 SKU 价格 | 首页独立读取管理员推荐并一次完整展示，不分页。分类公开 search 只匹配名称、最大 200 字符并清理首尾空白；与 category_id 含启用下级组合，分页和总数由服务端过滤。推荐字段迁移、微信动态验收未执行 |
+| 首页/分类 | `GET /api/v1/product-categories`、`GET /api/v1/products/recommended`、`GET /api/v1/products` | 分类名称、父子关系、图标、完整推荐商品数组、分类分页商品、基础 SKU 价格 | 首页独立读取管理员推荐并一次完整展示，不分页。分类公开 search 只匹配名称、最大 200 字符并清理首尾空白；与 category_id 含启用下级组合，分页和总数由服务端过滤。本机开发库已包含推荐字段，微信动态验收未执行 |
 | 商品详情/规格 | `GET /api/v1/products/{product_id}` | 主图、description、attributes、SKUs、detail_images；有效规格组合、图片原生预览 | 当前公开 SKU 无可用库存字段，不能给出库存承诺；受限 HTML v1 已有源码，历史说明审计及迁移未执行 |
 | 商品评价 | `GET /api/v1/products/{product_id}/reviews` | rating、content、published_at 与分页 | 不虚构头像、评价图片、回复或全量好评率 |
 | 购物车 | `GET/POST /api/v1/cart-items`、`PATCH/DELETE /api/v1/cart-items/{item_id}` | sku_id、quantity、selected、revision；修改数量、选择和单条删除 | 已返回名称、缩略图、可售性与库存状态；不伪造批量删除 |
@@ -29,7 +29,7 @@
 | 下单 | `POST /api/v1/orders` | request_id、完整商品意图、quote_fingerprint；零应付内部成交 | 按原 request_id 查询或主动同键同内容恢复，不生成新号重复下单 |
 | 我的订单列表 | `GET /api/v1/orders` | 本人分页、订单与履约组合状态、筛选 | 已有安全查询与页面，不显示未经查询的统计角标 |
 | 订单详情/取消 | `GET /api/v1/orders/{order_id}`、`POST /api/v1/orders/{order_id}/cancel` | 订单与商品快照、金额、acceptance_status、待付款取消 | status 只有 pending_payment/paid/cancelled；待发货/待收货/已完成须联合履约事实，不另造订单枚举 |
-| 支付结果 | `POST /api/v1/orders/{order_id}/payment-attempts`、既有订单查询 | 当前不可付款、目标支付结果查询与未知恢复 | 当前意图为 unavailable；平台弹窗返回不决定资金状态；真实渠道待接通 |
+| 支付结果 | `POST /api/v1/orders/{order_id}/payment-attempts`、既有订单查询 | 本人收银台参数、支付结果查询与未知恢复 | 未启用渠道返回 unavailable；平台弹窗返回不决定资金状态；真实渠道待验收 |
 | 实物/虚拟履约 | `GET /api/v1/orders/{order_id}`、`POST /api/v1/orders/{order_id}/fulfillment/confirm-receipt` | 本人履约事实、操作资格、carrier、tracking_number、delivery_reference、时间与 revision | 已有源码；无实时轨迹；交付信息只向本人展示；已发货/已交付不开放本期退款；动态验收未执行 |
 | 退款申请/记录 | `POST /api/v1/orders/{order_id}/refunds`、`GET /api/v1/refunds` 及详情/原请求查询 | 整单商品与原运费、review_mode、审核意见、执行/资金分离、未知结果恢复 | 已有本人全量分页及按单筛选源码；未发货/未交付整单，无部分数量/金额；真实渠道与恢复未验收 |
 | 提交评价 | `POST /api/v1/order-items/{order_item_id}/review`、orders 本人 item_reviews | 1 至 5 分、正文最多 1000 字、资格与已有本人评价 | 已有源码；仅本人已交付明细一次评价；无图片上传；重复及动态验收未执行 |

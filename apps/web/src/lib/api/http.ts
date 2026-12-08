@@ -54,7 +54,7 @@ async function refreshSession(): Promise<void> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       const csrf = readCookie("pinjie_web_csrf");
-      const response = await fetch("/api/v1/auth/refresh", {
+      const response = await fetch("/api/v1/auth/web/refresh", {
         method: "POST",
         credentials: "include",
         headers: csrf ? { "X-CSRF-Token": csrf } : undefined,
@@ -81,7 +81,7 @@ export async function webRequest<T>(
     const csrf = readCookie("pinjie_web_csrf");
     if (csrf) headers.set("X-CSRF-Token", csrf);
   }
-  const response = await fetch(new URL(path, window.location.origin), { ...init, method, headers, credentials: "include" });
+  const response = await fetch(new URL(path, window.location.origin), { ...init, signal: cancellationSignal ?? init.signal, method, headers, credentials: "include" });
   throwIfCancelled(cancellationSignal);
   if (!response.ok) {
     const error = await parseError(response);

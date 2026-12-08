@@ -18,6 +18,7 @@ class PayParameters(BaseModel):
 
 class PaymentStatusRead(BaseModel):
     enabled: bool
+    web_enabled: bool = False
     attempt: "PaymentAttemptRead | None" = None
     wechat_transaction_id: str | None = None
     wechat_receipt_enabled: bool = False
@@ -33,12 +34,14 @@ class PaymentAttemptCreate(BaseModel):
 
     request_id: UUID
     channel: PaymentChannel
+    trade_type: Literal["jsapi", "native", "h5"] = "jsapi"
 
 
 class PaymentAttemptRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
+    request_id: UUID = Field(description="实际支付意图的原请求号，用于复用已有意图后的恢复查询")
     order_id: UUID
     channel: PaymentChannel
     merchant_reference: str
@@ -48,6 +51,9 @@ class PaymentAttemptRead(BaseModel):
     unavailable_reason: str | None
     created_at: datetime
     payment_parameters: PayParameters | None = None
+    trade_type: Literal["jsapi", "native", "h5"] = "jsapi"
+    payment_url: str | None = None
+    payment_url_expires_at: datetime | None = None
 
 
 class VerifiedPaymentConfirmation(BaseModel):

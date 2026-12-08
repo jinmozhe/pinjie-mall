@@ -26,11 +26,12 @@ def consumer_avatar_uploader(current: UserPrincipal) -> AssetUploader:
     return AssetUploader(type=UploaderType.USER, id=current.user.id)
 
 
-def consumer_account(request: Request, session: DatabaseSession) -> ConsumerAccountService:
+def consumer_account(request: Request, session: DatabaseSession, current: UserPrincipal) -> ConsumerAccountService:
     return ConsumerAccountService(
         session=session,
         session_factory=get_resources(request).session_factory,
         metadata=request_metadata(request),
+        profile="browser_cookie" if current.login_session.credential_profile == "browser_cookie" else "miniapp_bearer",
     )
 
 

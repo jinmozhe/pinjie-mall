@@ -65,7 +65,7 @@ export function ProductImageGallery({ initialImages, detail = false, onChange, o
   };
   const fromAsset = (asset: AssetRead): ProductImageRead => ({
     asset_id: asset.id, url: asset.url, original_name: asset.original_name, file_size: asset.file_size,
-    width: asset.width, height: asset.height, frame_count: asset.frame_count,
+    width: asset.width, height: asset.height, frame_count: asset.frame_count, thumb_url: asset.thumb_url,
   });
 
   const pump = async () => {
@@ -77,7 +77,7 @@ export function ProductImageGallery({ initialImages, detail = false, onChange, o
         if (!entry || entry.status !== "queued" || !alive.current) break;
         publish(current.current.map((item) => item.key === entry.key ? { ...entry, status: "uploading" } : item));
         try {
-          const asset = await adminApi.uploadAsset(entry.file, "product");
+          const asset = await adminApi.uploadAsset(entry.file, "product", detail ? "product_detail" : "product_gallery");
           if (!alive.current) break;
           const image = fromAsset(asset);
           const error = validateGallery([...readyImages(current.current), image], detail);

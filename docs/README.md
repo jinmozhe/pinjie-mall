@@ -36,11 +36,12 @@
 | [0013-全局系统设置与配置媒体决策.md](adr/0013-全局系统设置与配置媒体决策.md) | 全局设置采用单表分组 JSONB、固定强类型接口和独立可补偿配置媒体槽位 |
 | [0014-共享PostgreSQL与Redis生产基础设施决策.md](adr/0014-共享PostgreSQL与Redis生产基础设施决策.md) | 生产共享 1Panel PostgreSQL 与 Redis，并按项目隔离数据库、角色、ACL、Key 和恢复范围 |
 | [0015-派生项目计划基线重建决策.md](adr/0015-派生项目计划基线重建决策.md) | 历史计划治理决策，仅保留 Git 追溯价值 |
-| [0016-独立商城基线与Web停用决策.md](adr/0016-独立商城基线与Web停用决策.md) | 独立商城身份、小程序唯一 C 端、Web 冻结及 Backend 与 Admin 交付边界 |
+| [0016-独立商城基线与Web停用决策.md](adr/0016-独立商城基线与Web停用决策.md) | 历史独立商城及 Web 冻结决策；客户端边界已由 ADR 0021 接续 |
 | [0017-小程序采用TaroReact与NutUI决策.md](adr/0017-小程序采用TaroReact与NutUI决策.md) | 小程序 Taro React、NutUI、Query、weapp 单目标与独立运行时的定版决策；公开浏览工程已实施 |
 | [0018-小程序独立身份会话与内容边界决策.md](adr/0018-小程序独立身份会话与内容边界决策.md) | 独立 Bearer、内存凭据、未知下单恢复与受限内容迁移窗口 |
-| [0019-消费者接口统一与浏览器认证退役决策.md](adr/0019-消费者接口统一与浏览器认证退役决策.md) | 消费者统一业务路径与 Bearer、旧浏览器认证退役、配套交付和回滚边界 |
+| [0019-消费者接口统一与浏览器认证退役决策.md](adr/0019-消费者接口统一与浏览器认证退役决策.md) | 历史消费者统一与浏览器认证退役；当前 Web 短信 Cookie 恢复由 ADR 0021 接续，密码入口保持退役 |
 | [0020-微信静默建号与独立手机号绑定决策.md](adr/0020-微信静默建号与独立手机号绑定决策.md) | 微信自动建号、独立手机号补全、功能分层、身份冲突及平台开放边界 |
+| [0021-自营商城多客户端与网页渠道决策.md](adr/0021-自营商城多客户端与网页渠道决策.md) | 自营边界、恢复消费者 Web、腾讯云短信及微信 Native/H5、统一账户和交易事实 |
 
 ---
 
@@ -54,7 +55,7 @@
 | [backend-engineering-standard.md](architecture/backend-engineering-standard.md) | Backend 配置、Router、事务、数据、外部调用、日志、探针、测试和质量门禁的具体实施标准       |
 | [admin-engineering-standard.md](architecture/admin-engineering-standard.md) | Admin Umi/Pro 边界、请求状态、统一页面间距、响应式工具栏、列宽、开关交互与依赖准入 |
 | [commerce-backend.md](architecture/commerce-backend.md) | 商城后端领域边界、阶段 1 至 6 及符合性修复后的商品交易、资金恢复、售后、分佣、钱包、会员资格、积分和对账机制 |
-| [miniapp-architecture.md](architecture/miniapp-architecture.md) | 小程序已实现公开浏览目录及后续交易目标、Feature 分层、状态与认证边界 |
+| [miniapp-architecture.md](architecture/miniapp-architecture.md) | 小程序公开浏览、身份与本人交易的 Feature 分层、状态归属及认证边界；验收结果见对应计划 |
 | [miniapp-engineering-standard.md](architecture/miniapp-engineering-standard.md) | 小程序初始化精确版本、配置、代码边界、请求恢复、内容渲染与验证执行标准 |
 | [miniapp-ui-standard.md](architecture/miniapp-ui-standard.md) | 小程序设计 tokens、组件、页面布局、异常反馈、安全区与视觉验收规范 |
 | [module-boundaries.md](architecture/module-boundaries.md)                       | Backend 领域、Frontend Feature、共享包和机械依赖门禁的边界                                 |
@@ -65,7 +66,7 @@
 | [file-asset-storage.md](architecture/file-asset-storage.md) | 统一文件资产的存储端口、上传安全、去重、删除恢复清单、启动恢复及生产卷边界 |
 | [system-settings.md](architecture/system-settings.md)                           | 系统设置的数据模型、强类型接口、注册 Fail Closed、配置媒体恢复及三端消费边界             |
 | [全栈Monorepo架构规划原始方案.md](architecture/全栈Monorepo架构规划原始方案.md) | 从 pinjie-standard 迁移的完整原始规划方案，包含技术选型对比、电商领域设计、1Panel 部署规范 |
-| [database-schema-guide.md](architecture/database-schema-guide.md) | 长期全域目标数据库字典：15 个文档分组、67 张模型表及固定配置分组，含字段约束、预算分佣、事务恢复、剩余差异及源码、迁移和分版本验证证据 |
+| [database-schema-guide.md](architecture/database-schema-guide.md) | 全域数据库字典：73 张业务表及固定配置分组，含运营内容、缩略图、SKU 图片、网页支付、字段约束、事务恢复与分版本迁移验证证据 |
 
 ---
 
@@ -87,6 +88,7 @@
 | 文件                                                           | 说明                                                                         |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [blueprints/commerce/README.md](blueprints/commerce/README.md) | 电商业务蓝图：领域划分（商品/库存/购物车/订单/支付/促销/评价）与派生仓库建议 |
+| [众赢项目对比与整合分析](blueprints/commerce/2026-12-07_众赢项目对比与整合分析.md) | 标准电商模块与流程对照、管理端和小程序整合候选、业务排除范围及后端契约和迁移依赖 |
 
 待补充目录（有需要时创建）：
 
@@ -107,6 +109,7 @@
 | [miniapp-identity-and-content.md](operations/miniapp-identity-and-content.md) | 小程序登录配置、权限与迁移前置、未知订单恢复和受限说明迁移步骤 |
 | [miniapp-fulfillment-and-aftersales.md](operations/miniapp-fulfillment-and-aftersales.md) | 小程序履约、整单售后恢复、评价资格与公开支持配置 |
 | [wechat-pay.md](operations/wechat-pay.md) | 微信支付公钥模式配置、通知、Worker、退款恢复、账单核对及平台发货启用步骤 |
+| [consumer-web.md](operations/consumer-web.md) | 消费者 Web 运行、腾讯云短信、微信 Native/H5、运营内容、迁移与交易恢复边界 |
 | [miniapp-profile-and-finance.md](operations/miniapp-profile-and-finance.md) | 本人资料头像、会员开通、双钱包流水、佣金及历史提现查询和未知结果恢复 |
 | [miniapp-referral-and-points.md](operations/miniapp-referral-and-points.md) | 本人推荐关系、主动绑定、微信分享与原码恢复，积分账户与流水、预留 AppID 和平台验收边界 |
 | [environment-variables-and-backend-local-run.md](operations/environment-variables-and-backend-local-run.md) | Backend 与 Admin 环境变量、Backend 初始化、权限同步和本地检查步骤 |

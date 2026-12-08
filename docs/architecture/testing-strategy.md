@@ -10,7 +10,7 @@
 
 本项目采用“默认轻量、重型验证显式授权”的分层策略：
 
-1. **默认自动门禁**：Admin 与 Miniapp 运行 typecheck 和 lint；Backend 运行 Ruff、格式、Mypy、导入边界、编译、应用导入和 OpenAPI 契约检查。冻结 Web 不消费当前契约，只运行 `check:frozen-web` 校验代码冻结与运行入口禁用，治理 CI 同时验证其拒绝用例。公开 API 变化继续执行契约导出、API Client 生成、漂移与 Breaking Change 检查。
+1. **默认自动门禁**：Admin、Miniapp 与 Web 运行 typecheck 和 lint；Backend 运行 Ruff、格式、Mypy、导入边界、编译、应用导入和 OpenAPI 契约检查。`check:web-profile` 校验消费者 Web 命令及短信登录、商城契约，禁止恢复退役密码接口。公开 API 变化继续执行契约导出、API Client 生成、漂移与 Breaking Change 检查。
 2. **统一触发边界**：日常开发、普通提交、`$git-sync`、Push 和 Pull Request 均使用默认轻量门禁。`$git-sync` 只扩展 Git 交付动作，不自动扩展测试范围。
 3. **重型验证授权**：Admin/Web production build、任何 Vitest、任何 pytest、Playwright、浏览器自动化和测试数据库验证，只有用户在当前任务中明确点名后才能执行。授权只覆盖被点名的应用、命令和范围，不延续到后续任务。
 4. **线上边界**：GitHub Actions 的 Push、Pull Request 和定时任务不得执行重型验证，也不得通过 Workflow 调用链间接触发。完整验证只保留人工 `workflow_dispatch`，并要求输入默认分支历史中的完整 Commit SHA。
@@ -138,4 +138,4 @@ Jest、Cypress、Storybook 和 Vitest Browser Mode 不属于阶段 B 默认测�
 
 前端覆盖率必须纳入承担 Cookie、CSRF、Refresh、权限启动和 BFF 转发的高风险入口。当前 Admin 统计 `src/features/**`、`src/lib/api/**`、`src/access.ts` 与 `src/app.tsx`；Web 统计 `src/features/**`、`src/lib/api/**` 与 BFF Route Handler。不得通过只统计页面组件排除传输和认证生命周期代码来满足 80% 门禁。
 
-最近一次已记录的 Backend 动态验证基线为 2026-09-23 的 441 项自动化测试通过，行与分支综合覆盖率 `90.06%`；同次验证确认本机开发库和隔离测试库已升级至 `20260923_02`，并通过空库、重复升级、恢复和 Alembic 漂移检查。Admin 当前完成 typecheck、lint 及治理轻量门禁，Vitest、production build、Playwright 和真实跨栈验收仍需当前任务明确授权；Web 永久冻结，不作为运行或生产验证目标。
+最近一次已记录的 Backend 动态验证基线为 2026-09-23 的 441 项自动化测试通过，行与分支综合覆盖率 `90.06%`；同次验证确认本机开发库和隔离测试库已升级至 `20260923_02`，并通过空库、重复升级、恢复和 Alembic 漂移检查。后续整合不继承这些动态测试结论。Admin、Web 与小程序默认运行 typecheck、lint；Vitest、production build、Playwright 和真实跨栈验收仍需当前任务明确授权，实际结果以各计划为准。

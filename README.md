@@ -2,22 +2,23 @@
 
 > 标准电商与多级分销全栈商城平台 | FastAPI + Ant Design Pro + pnpm + Turborepo
 
-`pinjie-mall` 是独立维护、独立发布的商城仓库。用户端形态确定为微信小程序；Backend 的 M1 至 M4 商城领域及 Admin 电商运营页面已完成本地实现，小程序工程留待后续专项。
+`pinjie-mall` 是独立维护、独立发布的标准自营商城，不包含商家及物业。微信小程序与消费者 Web 共用 Backend 商城业务，Admin 提供自营运营管理；当前实现、验证及部署边界见[项目索引](PROJECT_INDEX.md)。
 
 ## 当前边界
 
-- `apps/web` 是冻结保留的历史骨架，禁止开发、启动、构建、测试、发布和部署。
-- 本地服务只允许 Backend 使用 18168 端口、Admin 使用 3001 端口。禁止监听或暴露 3000 及其他 Web 端口。
-- Backend 已完成商品、库存、购物车、订单、支付售后和会员分销的 M1 至 M4 本地实现；本地迁移、权限目录与真实 PostgreSQL/Redis pytest 已验证，真实渠道支付、退款、提现和生产环境仍需专项验证。
+- `apps/web` 是消费者商城，使用腾讯云短信登录和微信 Native/H5 支付，与小程序共享业务；项目没有商家及物业。
+- 本地 Backend 使用 18168、Admin 使用 3001、消费者 Web 使用 3000。网站恢复及腾讯云短信、微信 Native/H5 配置见[消费者 Web 手册](docs/operations/consumer-web.md)；源码接入不等于渠道已开通或已部署。
+- Backend 已完成商品、库存、购物车、订单、支付售后和会员分销的 M1 至 M4 本地实现；本机开发库已升级至 `20261208_01`，109 项权限目录核验无差异。历史 PostgreSQL/Redis pytest 只覆盖对应计划的当时源码，本轮未执行应用动态测试；真实渠道与生产环境仍需专项验证。
 - Admin 在既有通用管理功能上增加商品中心、订单履约、退款审核、支付对账、会员推荐、佣金、钱包与提现查询审核；前端动态交互尚未执行浏览器或 Vitest 验收。
-- 小程序工程和公开浏览已初始化，包含首页、分类分页、商品详情、图片预览和规格选择；微信身份、私有交易及渠道尚未接入。产品范围见 [小程序 PRD](docs/MINIAPP_PRD.md)，本地启动见[开发手册](docs/operations/local-dev-environment.md)。
+- 小程序已有公开浏览、微信身份、手机号绑定、本人交易及支付、履约售后、资料权益和运营内容源码；默认登录及渠道关闭，真实微信和资金验收未执行。产品范围见 [小程序 PRD](docs/MINIAPP_PRD.md)，本地启动见[开发手册](docs/operations/local-dev-environment.md)。
 - 当前已具备认证、用户、管理员、RBAC、文件资产、系统设置、审计、健康检查与 OpenAPI 契约等基础能力。
 
 ## 技术栈
 
 - **Backend**：FastAPI、SQLAlchemy 2 async、PostgreSQL、Redis、Alembic、uv
 - **Admin**：Ant Design Pro v6、Umi Max、React、TypeScript、ProComponents、TanStack Query
-- **用户端**：微信小程序，采用 Taro React、NutUI React-Taro、TanStack Query、TypeScript 与 Sass；精确版本与实际工程状态见[工程标准](docs/architecture/miniapp-engineering-standard.md)
+- **小程序**：Taro React、NutUI React-Taro、TanStack Query、TypeScript 与 Sass；精确版本与实际工程状态见[工程标准](docs/architecture/miniapp-engineering-standard.md)
+- **消费者 Web**：Next.js App Router、React、TanStack Query、同源 BFF、现有样式 tokens 与 lucide-react
 - **共享包**：OpenAPI 生成的 TypeScript API Client、ESLint 配置、TypeScript 配置
 - **部署**：Backend 与 Admin 独立容器、1Panel OpenResty、GitHub Actions、CNB、TCR
 
@@ -27,8 +28,8 @@
 apps/
   backend/              FastAPI 后端
   admin/                Ant Design Pro 管理后台
-  miniapp/              微信小程序工程与公开商品浏览
-  web/                  冻结保留的历史骨架
+  miniapp/              微信小程序商城与本人交易服务
+  web/                  Next.js 消费者商城与同源 BFF
 
 packages/
   api-client/           自动生成的 TypeScript SDK
@@ -44,9 +45,9 @@ plans/                  全栈实施计划及永久登记
 先阅读 [项目索引](PROJECT_INDEX.md) 确认当前阶段和活动计划。环境搭建及 Backend 启动见[本地开发环境手册](docs/operations/local-dev-environment.md)，环境变量分层见[环境变量与 Backend 本地运行手册](docs/operations/environment-variables-and-backend-local-run.md)。
 
 - 根 `pnpm dev` 仅启动 Admin。
-- Backend 与 Admin 分别遵守其目录中的 `AGENTS.md`。
-- 公开 API 变化依次执行 Backend 实现、导出 `openapi.json`、运行 `pnpm generate-api`、适配 Admin 和后续小程序消费者。
-- 小程序当前没有可运行的开发脚本；初始化时沿用根 pnpm workspace 和唯一锁文件，不创建子应用锁文件。
+- 各应用遵守其目录中的 `AGENTS.md`。
+- 公开 API 变化依次执行 Backend 实现、导出 `openapi.json`、运行 `pnpm generate-api`、适配 Admin、小程序和 Web 消费者。
+- 小程序使用 `pnpm --filter @pinjie/miniapp dev:weapp`，产物由微信开发者工具加载；Web 使用 `pnpm --filter @pinjie/web dev`。沿用根 pnpm workspace 和唯一锁文件。
 - 新增跨端能力需创建一份全栈计划，并登记到 [plans/INDEX.md](plans/INDEX.md)。
 
 ## 项目资料

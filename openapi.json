@@ -6,6 +6,2019 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/ads/categories/{code}": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "按编码获取公开广告分类及有效广告列表",
+        "operationId": "public_ad_category_api_v1_ads_categories__code__get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 64,
+              "description": "广告分类调用编码，如 home、mine",
+              "title": "Code"
+            },
+            "description": "广告分类调用编码，如 home、mine"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PublicAdCategoryRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ads/categories": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "按多个编码批量获取公开广告列表",
+        "operationId": "public_ad_categories_api_v1_ads_categories_get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "codes",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 640,
+              "description": "逗号分隔的广告分类编码列表，最多 10 个",
+              "title": "Codes"
+            },
+            "description": "逗号分隔的广告分类编码列表，最多 10 个"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_list_PublicAdCategoryRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-categories": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "分页查看广告分类",
+        "operationId": "admin_ad_categories_api_v1_admin_ad_categories_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "页码，从一开始",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "页码，从一开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "每页数量",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "每页数量"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按分类名称或编码模糊搜索",
+              "title": "Search"
+            },
+            "description": "按分类名称或编码模糊搜索"
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按启用状态筛选",
+              "title": "Is Active"
+            },
+            "description": "按启用状态筛选"
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_AdCategoryRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "创建广告分类",
+        "operationId": "create_ad_category_api_v1_admin_ad_categories_post",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdCategoryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdCategoryRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-categories/all": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "获取全部广告分类选项列表",
+        "operationId": "admin_all_ad_categories_api_v1_admin_ad_categories_all_get",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_list_AdCategoryRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-categories/{category_id}": {
+      "put": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "修改广告分类",
+        "operationId": "update_ad_category_api_v1_admin_ad_categories__category_id__put",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdCategoryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdCategoryRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "删除无下属广告的空广告分类",
+        "operationId": "delete_ad_category_api_v1_admin_ad_categories__category_id__delete",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-categories/status/batch": {
+      "patch": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "原子批量启停广告分类",
+        "operationId": "ad_categories_status_batch_api_v1_admin_ad_categories_status_batch_patch",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveStatusBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "分页查看广告列表",
+        "operationId": "admin_ads_api_v1_admin_ads_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "页码，从一开始",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "页码，从一开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "每页数量",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "每页数量"
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按所属广告分类筛选",
+              "title": "Category Id"
+            },
+            "description": "按所属广告分类筛选"
+          },
+          {
+            "name": "delivery_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "scheduled",
+                    "expired",
+                    "disabled",
+                    "target_invalid"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按派生运行状态筛选",
+              "title": "Delivery Status"
+            },
+            "description": "按派生运行状态筛选"
+          },
+          {
+            "name": "link_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "none",
+                    "product",
+                    "category",
+                    "miniapp_page"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按跳转类型筛选",
+              "title": "Link Type"
+            },
+            "description": "按跳转类型筛选"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按标题、副标题或备注模糊搜索",
+              "title": "Search"
+            },
+            "description": "按标题、副标题或备注模糊搜索"
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_AdRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "创建广告",
+        "operationId": "create_ad_api_v1_admin_ads_post",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads/{ad_id}": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "查看广告详情",
+        "operationId": "admin_ad_detail_api_v1_admin_ads__ad_id__get",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ad Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "修改广告",
+        "operationId": "update_ad_api_v1_admin_ads__ad_id__put",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ad Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "删除单条广告",
+        "operationId": "delete_ad_api_v1_admin_ads__ad_id__delete",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ad Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads/status/batch": {
+      "patch": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "原子批量启停广告",
+        "operationId": "ads_status_batch_api_v1_admin_ads_status_batch_patch",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveStatusBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads/delete/batch": {
+      "post": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "原子批量删除广告",
+        "operationId": "ads_delete_batch_api_v1_admin_ads_delete_batch_post",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionedBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/{code}": {
+      "get": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "按全站唯一编码获取公开内容碎片",
+        "operationId": "public_content_block_api_v1_blocks__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 64,
+              "description": "内容碎片全站唯一调用编码",
+              "title": "Code"
+            },
+            "description": "内容碎片全站唯一调用编码"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PublicContentBlockRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks": {
+      "get": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "按多个编码批量获取公开内容碎片",
+        "operationId": "public_content_blocks_api_v1_blocks_get",
+        "parameters": [
+          {
+            "name": "codes",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 1280,
+              "description": "逗号分隔的内容碎片编码列表，最多 20 个",
+              "title": "Codes"
+            },
+            "description": "逗号分隔的内容碎片编码列表，最多 20 个"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_list_PublicContentBlockRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/blocks": {
+      "get": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "分页查看内容碎片列表",
+        "operationId": "admin_content_blocks_api_v1_admin_blocks_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "页码，从一开始",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "页码，从一开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "每页数量",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "每页数量"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按编码、名称、说明或备注模糊搜索",
+              "title": "Search"
+            },
+            "description": "按编码、名称、说明或备注模糊搜索"
+          },
+          {
+            "name": "delivery_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "scheduled",
+                    "expired",
+                    "disabled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按派生运行状态筛选",
+              "title": "Delivery Status"
+            },
+            "description": "按派生运行状态筛选"
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_ContentBlockListItem__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "创建内容碎片",
+        "operationId": "create_content_block_api_v1_admin_blocks_post",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentBlockCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ContentBlockRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/blocks/{block_id}": {
+      "get": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "查看内容碎片详情",
+        "operationId": "admin_content_block_detail_api_v1_admin_blocks__block_id__get",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Block Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ContentBlockRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "修改内容碎片",
+        "operationId": "update_content_block_api_v1_admin_blocks__block_id__put",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Block Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentBlockUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ContentBlockRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "删除单条内容碎片",
+        "operationId": "delete_content_block_api_v1_admin_blocks__block_id__delete",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Block Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/blocks/status/batch": {
+      "patch": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "原子批量启停内容碎片",
+        "operationId": "content_blocks_status_batch_api_v1_admin_blocks_status_batch_patch",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveStatusBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/blocks/delete/batch": {
+      "post": {
+        "tags": [
+          "内容碎片"
+        ],
+        "summary": "原子批量删除内容碎片",
+        "operationId": "content_blocks_delete_batch_api_v1_admin_blocks_delete_batch_post",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionedBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/overview": {
+      "get": {
+        "tags": [
+          "平台用户服务"
+        ],
+        "summary": "用户综合详情，会员资金与订单分区继续按各自读取权限裁剪",
+        "operationId": "overview_api_v1_admin_users__user_id__overview_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_CustomerOverviewRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/user-addresses": {
+      "get": {
+        "tags": [
+          "平台用户服务"
+        ],
+        "summary": "分页查询用户收货地址",
+        "operationId": "addresses_api_v1_admin_user_addresses_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_AdminAddressRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "平台用户服务"
+        ],
+        "summary": "为用户新增收货地址",
+        "operationId": "create_address_api_v1_admin_user_addresses_post",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAddressCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AddressRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/user-addresses/{address_id}": {
+      "put": {
+        "tags": [
+          "平台用户服务"
+        ],
+        "summary": "修改用户收货地址",
+        "operationId": "update_address_api_v1_admin_user_addresses__address_id__put",
+        "parameters": [
+          {
+            "name": "address_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Address Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AddressRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "平台用户服务"
+        ],
+        "summary": "永久删除指定版本收货地址，保留订单快照",
+        "operationId": "delete_address_api_v1_admin_user_addresses__address_id__delete",
+        "parameters": [
+          {
+            "name": "address_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Address Id"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Revision"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/user-addresses/delete/batch": {
+      "post": {
+        "tags": [
+          "平台用户服务"
+        ],
+        "summary": "原子批量删除用户收货地址",
+        "operationId": "delete_addresses_api_v1_admin_user_addresses_delete_batch_post",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionedBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/brands": {
       "get": {
         "tags": [
@@ -4860,6 +6873,124 @@
         }
       }
     },
+    "/api/v1/admin/products/{product_id}/delete-check": {
+      "get": {
+        "tags": [
+          "商城基础"
+        ],
+        "summary": "检查商品安全删除条件",
+        "operationId": "product_delete_check_api_v1_admin_products__product_id__delete_check_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ProductDeleteCheckRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/delete/batch": {
+      "post": {
+        "tags": [
+          "商城基础"
+        ],
+        "summary": "按已确认版本原子删除未使用商品",
+        "operationId": "delete_products_api_v1_admin_products_delete_batch_post",
+        "parameters": [
+          {
+            "name": "pinjie_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionedBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/product-categories": {
       "get": {
         "tags": [
@@ -6621,6 +8752,28 @@
               "title": "Search"
             },
             "description": "商品名称关键词，忽略首尾空白"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "price_asc",
+                    "price_desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按公开可售 SKU 最低基础售价升序或降序；同价按 ID 倒序，无可售 SKU 排最后",
+              "title": "Sort"
+            },
+            "description": "按公开可售 SKU 最低基础售价升序或降序；同价按 ID 倒序，无可售 SKU 排最后"
           }
         ],
         "responses": {
@@ -11652,6 +13805,184 @@
         ]
       }
     },
+    "/api/v1/auth/web/capabilities": {
+      "get": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "查询网页短信登录开放状态",
+        "operationId": "capabilities_api_v1_auth_web_capabilities_get",
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_WebCapabilitiesRead_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/sms": {
+      "post": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "发送网页登录短信验证码",
+        "operationId": "send_sms_api_v1_auth_web_sms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsSendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_SmsChallengeRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/login": {
+      "post": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "手机号验证码登录消费者网页",
+        "operationId": "login_api_v1_auth_web_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsLoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_WebSessionRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/refresh": {
+      "post": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "轮换消费者网页会话",
+        "operationId": "refresh_api_v1_auth_web_refresh_post",
+        "parameters": [
+          {
+            "name": "pinjie_web_refresh",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinjie Web Refresh"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_RefreshSessionOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/logout": {
+      "post": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "退出消费者网页会话",
+        "operationId": "logout_api_v1_auth_web_logout_post",
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_NoneType_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/assets/upload": {
       "post": {
         "tags": [
@@ -12005,7 +14336,7 @@
         "tags": [
           "用户账户"
         ],
-        "summary": "分页查询本人小程序登录会话",
+        "summary": "分页查询本人当前客户端类型的登录会话",
         "operationId": "login_sessions_api_v1_users_me_sessions_get",
         "security": [
           {
@@ -12066,7 +14397,7 @@
         "tags": [
           "用户账户"
         ],
-        "summary": "撤销本人已确认的其他小程序会话集合",
+        "summary": "撤销本人已确认的同类型其他会话集合",
         "operationId": "revoke_login_sessions_api_v1_users_me_sessions_revoke_post",
         "requestBody": {
           "content": {
@@ -12208,7 +14539,7 @@
         "tags": [
           "用户账户"
         ],
-        "summary": "修改本人小程序昵称",
+        "summary": "修改本人昵称",
         "operationId": "profile_update_api_v1_users_me_patch",
         "requestBody": {
           "content": {
@@ -15715,6 +18046,981 @@
         ],
         "title": "ActiveStatusBatch"
       },
+      "AdCategoryCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "广告分类名称"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "description": "投放位置说明与使用提示",
+            "default": ""
+          },
+          "layout_type": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "single",
+              "grid"
+            ],
+            "title": "Layout Type",
+            "description": "展示形态：carousel 轮播 / single 单图 / grid 宫格",
+            "default": "carousel"
+          },
+          "max_items": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Items",
+            "description": "单次前台最多展示条数",
+            "default": 5
+          },
+          "recommended_width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Width",
+            "description": "建议图片宽度，单位像素"
+          },
+          "recommended_height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Height",
+            "description": "建议图片高度，单位像素"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，留空排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "广告分类总开关",
+            "default": true
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Code",
+            "description": "前端调用唯一编码，如 home、mine"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "code"
+        ],
+        "title": "AdCategoryCreate"
+      },
+      "AdCategoryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "广告分类唯一标识"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "前端调用唯一编码"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "广告分类名称"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "投放位置说明与使用提示"
+          },
+          "layout_type": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "single",
+              "grid"
+            ],
+            "title": "Layout Type",
+            "description": "展示形态"
+          },
+          "max_items": {
+            "type": "integer",
+            "title": "Max Items",
+            "description": "单次前台最多展示条数"
+          },
+          "recommended_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Width",
+            "description": "建议图片宽度，单位像素"
+          },
+          "recommended_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Height",
+            "description": "建议图片高度，单位像素"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "编辑版本"
+          },
+          "ad_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ad Count",
+            "description": "分类下总广告数",
+            "default": 0
+          },
+          "live_ad_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Live Ad Count",
+            "description": "分类下当前有效投放中的广告数",
+            "default": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "layout_type",
+          "max_items",
+          "is_active",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdCategoryRead"
+      },
+      "AdCategoryUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "广告分类名称"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "description": "投放位置说明与使用提示",
+            "default": ""
+          },
+          "layout_type": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "single",
+              "grid"
+            ],
+            "title": "Layout Type",
+            "description": "展示形态：carousel 轮播 / single 单图 / grid 宫格",
+            "default": "carousel"
+          },
+          "max_items": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Items",
+            "description": "单次前台最多展示条数",
+            "default": 5
+          },
+          "recommended_width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Width",
+            "description": "建议图片宽度，单位像素"
+          },
+          "recommended_height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Height",
+            "description": "建议图片高度，单位像素"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，留空排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "广告分类总开关",
+            "default": true
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "当前编辑版本号"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "revision"
+        ],
+        "title": "AdCategoryUpdate"
+      },
+      "AdInput": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id",
+            "description": "所属广告分类唯一标识"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "description": "广告标题"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle",
+            "description": "可选副标题或角标"
+          },
+          "image_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Image Asset Id",
+            "description": "广告图片资产唯一标识"
+          },
+          "bg_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Color",
+            "description": "可选占位背景色（#RRGGBB）"
+          },
+          "link_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "product",
+              "category",
+              "miniapp_page"
+            ],
+            "title": "Link Type",
+            "description": "跳转类型，默认无跳转",
+            "default": "none"
+          },
+          "target_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Id",
+            "description": "绑定跳转商品标识"
+          },
+          "target_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Id",
+            "description": "绑定跳转商品分类标识"
+          },
+          "link_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Value",
+            "description": "小程序内部页面路径"
+          },
+          "audience_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "guest_only",
+              "member_only"
+            ],
+            "title": "Audience Type",
+            "description": "定向展示人群",
+            "default": "all"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "定时生效时间（UTC），留空立即生效"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "定时失效时间（UTC），留空长期有效"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，留空排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用",
+            "default": true
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Remark",
+            "description": "运营内部备注，不对外暴露",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category_id",
+          "title",
+          "image_asset_id"
+        ],
+        "title": "AdInput"
+      },
+      "AdRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "广告唯一标识"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id",
+            "description": "所属广告分类唯一标识"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code",
+            "description": "所属广告分类调用编码"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name",
+            "description": "所属广告分类名称"
+          },
+          "category_is_active": {
+            "type": "boolean",
+            "title": "Category Is Active",
+            "description": "所属广告分类当前是否启用"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "广告标题"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle",
+            "description": "可选副标题"
+          },
+          "image_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Image Asset Id",
+            "description": "广告图片资产标识"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url",
+            "description": "广告图片公开访问 URL"
+          },
+          "image_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Thumb Url",
+            "description": "广告图片缩略图 URL"
+          },
+          "image_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Width",
+            "description": "广告图片宽度，像素"
+          },
+          "image_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Height",
+            "description": "广告图片高度，像素"
+          },
+          "bg_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Color",
+            "description": "可选占位背景色"
+          },
+          "link_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "product",
+              "category",
+              "miniapp_page"
+            ],
+            "title": "Link Type",
+            "description": "跳转类型"
+          },
+          "target_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Id",
+            "description": "绑定跳转商品标识"
+          },
+          "target_product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Name",
+            "description": "绑定商品名称快照"
+          },
+          "target_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Id",
+            "description": "绑定跳转商品分类标识"
+          },
+          "target_category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Name",
+            "description": "绑定商品分类名称"
+          },
+          "link_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Value",
+            "description": "小程序内部页面路径"
+          },
+          "audience_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "guest_only",
+              "member_only"
+            ],
+            "title": "Audience Type",
+            "description": "定向展示人群"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "定时生效时间"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "定时失效时间"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "人工启停状态"
+          },
+          "delivery_status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "scheduled",
+              "expired",
+              "disabled",
+              "target_invalid"
+            ],
+            "title": "Delivery Status",
+            "description": "派生投放运行状态"
+          },
+          "invalid_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invalid Reason",
+            "description": "目标或分类失效原因说明"
+          },
+          "remark": {
+            "type": "string",
+            "title": "Remark",
+            "description": "运营内部备注"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "编辑版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "category_id",
+          "category_code",
+          "category_name",
+          "category_is_active",
+          "title",
+          "image_asset_id",
+          "image_url",
+          "link_type",
+          "audience_type",
+          "is_active",
+          "delivery_status",
+          "remark",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdRead"
+      },
+      "AdUpdate": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id",
+            "description": "所属广告分类唯一标识"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "description": "广告标题"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle",
+            "description": "可选副标题或角标"
+          },
+          "image_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Image Asset Id",
+            "description": "广告图片资产唯一标识"
+          },
+          "bg_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Color",
+            "description": "可选占位背景色（#RRGGBB）"
+          },
+          "link_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "product",
+              "category",
+              "miniapp_page"
+            ],
+            "title": "Link Type",
+            "description": "跳转类型，默认无跳转",
+            "default": "none"
+          },
+          "target_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Id",
+            "description": "绑定跳转商品标识"
+          },
+          "target_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Id",
+            "description": "绑定跳转商品分类标识"
+          },
+          "link_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Value",
+            "description": "小程序内部页面路径"
+          },
+          "audience_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "guest_only",
+              "member_only"
+            ],
+            "title": "Audience Type",
+            "description": "定向展示人群",
+            "default": "all"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "定时生效时间（UTC），留空立即生效"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "定时失效时间（UTC），留空长期有效"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，留空排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用",
+            "default": true
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Remark",
+            "description": "运营内部备注，不对外暴露",
+            "default": ""
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "当前编辑版本号"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category_id",
+          "title",
+          "image_asset_id",
+          "revision"
+        ],
+        "title": "AdUpdate"
+      },
       "AddressInput": {
         "properties": {
           "receiver_name": {
@@ -15984,6 +19290,246 @@
           "revision"
         ],
         "title": "AddressUpdate"
+      },
+      "AdminAddressCreate": {
+        "properties": {
+          "receiver_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Receiver Name",
+            "description": "收件人姓名"
+          },
+          "mobile": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{6,20}$",
+            "title": "Mobile",
+            "description": "收件联系电话，可含国际区号"
+          },
+          "province_code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Province Code",
+            "description": "省份行政编码"
+          },
+          "city_code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "City Code",
+            "description": "城市行政编码"
+          },
+          "district_code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "District Code",
+            "description": "区县行政编码"
+          },
+          "province": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Province",
+            "description": "省份名称"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "City",
+            "description": "城市名称"
+          },
+          "district": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "District",
+            "description": "区县名称"
+          },
+          "street_address": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Street Address",
+            "description": "详细收货地址"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "description": "是否设为默认地址",
+            "default": false
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "收货地址所属商城用户"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "receiver_name",
+          "mobile",
+          "province_code",
+          "city_code",
+          "district_code",
+          "province",
+          "city",
+          "district",
+          "street_address",
+          "user_id"
+        ],
+        "title": "AdminAddressCreate"
+      },
+      "AdminAddressRead": {
+        "properties": {
+          "receiver_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Receiver Name",
+            "description": "收件人姓名"
+          },
+          "mobile": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{6,20}$",
+            "title": "Mobile",
+            "description": "收件联系电话，可含国际区号"
+          },
+          "province_code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Province Code",
+            "description": "省份行政编码"
+          },
+          "city_code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "City Code",
+            "description": "城市行政编码"
+          },
+          "district_code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "District Code",
+            "description": "区县行政编码"
+          },
+          "province": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Province",
+            "description": "省份名称"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "City",
+            "description": "城市名称"
+          },
+          "district": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "District",
+            "description": "区县名称"
+          },
+          "street_address": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Street Address",
+            "description": "详细收货地址"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "description": "是否设为默认地址",
+            "default": false
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "收货地址 ID"
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "当前编辑版本"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "description": "登录用户名"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name",
+            "description": "展示名称"
+          },
+          "user_phone_e164": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Phone E164",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "receiver_name",
+          "mobile",
+          "province_code",
+          "city_code",
+          "district_code",
+          "province",
+          "city",
+          "district",
+          "street_address",
+          "id",
+          "revision",
+          "user_id",
+          "username",
+          "display_name",
+          "user_phone_e164",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdminAddressRead"
       },
       "AdminAuthSessionOut": {
         "properties": {
@@ -16709,6 +20255,18 @@
             "title": "Username",
             "description": "登录用户名"
           },
+          "phone_e164": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone E164",
+            "description": "已验证手机号"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -17348,6 +20906,31 @@
             "type": "string",
             "title": "Url",
             "description": "文件的公开访问 URL 或站内路径"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url",
+            "description": "派生缩略图地址；无派生图时使用主图"
+          },
+          "thumb_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Size",
+            "description": "派生缩略图字节数"
           },
           "scene": {
             "$ref": "#/components/schemas/UploadScene",
@@ -18008,6 +21591,26 @@
           "scene": {
             "$ref": "#/components/schemas/UploadScene",
             "description": "受控的文件使用场景"
+          },
+          "image_profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "product_gallery",
+                  "product_detail",
+                  "ad_banner",
+                  "content_block",
+                  "logo_icon",
+                  "avatar"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Profile",
+            "description": "图片压缩档位，仅处理本次上传"
           }
         },
         "type": "object",
@@ -21805,6 +25408,563 @@
         ],
         "title": "ConsumerWithdrawalRead"
       },
+      "ContentBlockCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "description": "内容碎片名称"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "description": "碎片用途与投放位置说明，仅后台可见",
+            "default": ""
+          },
+          "content_html": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Content Html",
+            "description": "碎片富文本 HTML 内容，支持纯文字、纯图片、图文混排与超链接"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用",
+            "default": true
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "可选定时生效时间（UTC），留空立即生效"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "可选定时失效时间（UTC），留空长期有效"
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Remark",
+            "description": "运营内部备注，不对外暴露",
+            "default": ""
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Code",
+            "description": "全站唯一调用编码，以小写字母开头，可包含小写字母、数字、下划线或短横线，创建后锁定不可改"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "content_html",
+          "code"
+        ],
+        "title": "ContentBlockCreate"
+      },
+      "ContentBlockListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "内容碎片唯一标识"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "全站唯一调用编码"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "内容碎片名称"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "碎片用途与投放位置说明"
+          },
+          "content_format": {
+            "type": "string",
+            "const": "block_html_v1",
+            "title": "Content Format",
+            "description": "内容格式版本标识",
+            "default": "block_html_v1"
+          },
+          "plain_text_preview": {
+            "type": "string",
+            "title": "Plain Text Preview",
+            "description": "内容纯文本摘要预览"
+          },
+          "image_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Image Count",
+            "description": "内容中包含的图片数量"
+          },
+          "asset_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Asset Count",
+            "description": "关联的唯一图片资产数量"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "启用状态"
+          },
+          "delivery_status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "scheduled",
+              "expired",
+              "disabled"
+            ],
+            "title": "Delivery Status",
+            "description": "当前派生运行状态"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "定时生效时间"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "定时失效时间"
+          },
+          "remark": {
+            "type": "string",
+            "title": "Remark",
+            "description": "运营内部备注"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "编辑版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "plain_text_preview",
+          "image_count",
+          "asset_count",
+          "is_active",
+          "delivery_status",
+          "remark",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ContentBlockListItem"
+      },
+      "ContentBlockRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "内容碎片唯一标识"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "全站唯一调用编码"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "内容碎片名称"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "碎片用途与投放位置说明"
+          },
+          "content_format": {
+            "type": "string",
+            "const": "block_html_v1",
+            "title": "Content Format",
+            "description": "内容格式版本标识",
+            "default": "block_html_v1"
+          },
+          "plain_text_preview": {
+            "type": "string",
+            "title": "Plain Text Preview",
+            "description": "内容纯文本摘要预览"
+          },
+          "image_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Image Count",
+            "description": "内容中包含的图片数量"
+          },
+          "asset_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Asset Count",
+            "description": "关联的唯一图片资产数量"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "启用状态"
+          },
+          "delivery_status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "scheduled",
+              "expired",
+              "disabled"
+            ],
+            "title": "Delivery Status",
+            "description": "当前派生运行状态"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "定时生效时间"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "定时失效时间"
+          },
+          "remark": {
+            "type": "string",
+            "title": "Remark",
+            "description": "运营内部备注"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "编辑版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          },
+          "content_html": {
+            "type": "string",
+            "title": "Content Html",
+            "description": "经服务端规范化后的安全 HTML 正文"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "plain_text_preview",
+          "image_count",
+          "asset_count",
+          "is_active",
+          "delivery_status",
+          "remark",
+          "revision",
+          "created_at",
+          "updated_at",
+          "content_html"
+        ],
+        "title": "ContentBlockRead"
+      },
+      "ContentBlockUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "description": "内容碎片名称"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "description": "碎片用途与投放位置说明，仅后台可见",
+            "default": ""
+          },
+          "content_html": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Content Html",
+            "description": "碎片富文本 HTML 内容，支持纯文字、纯图片、图文混排与超链接"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用",
+            "default": true
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "可选定时生效时间（UTC），留空立即生效"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "可选定时失效时间（UTC），留空长期有效"
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Remark",
+            "description": "运营内部备注，不对外暴露",
+            "default": ""
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "当前编辑版本号"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "content_html",
+          "revision"
+        ],
+        "title": "ContentBlockUpdate"
+      },
+      "CustomerOrderSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "当前状态代码"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type",
+            "description": "实物或虚拟商品类型"
+          },
+          "total_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Amount",
+            "description": "订单应付总金额，单位人民币元"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "product_type",
+          "total_amount",
+          "created_at"
+        ],
+        "title": "CustomerOrderSummary"
+      },
+      "CustomerOverviewRead": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AdminUserRead",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "allowed_sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Sections",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "member": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberProfileRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "level_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Name",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointsAccountRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "wallets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AdminWalletRead"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallets",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "recent_orders": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CustomerOrderSummary"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Orders",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user",
+          "allowed_sections",
+          "member",
+          "level_name",
+          "points",
+          "wallets",
+          "recent_orders"
+        ],
+        "title": "CustomerOverviewRead"
+      },
       "DatabaseHealthRead": {
         "properties": {
           "status": {
@@ -23917,6 +28077,19 @@
             "title": "Code",
             "description": "稳定程序代码"
           },
+          "image_asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Asset Id",
+            "description": "可选规格图片资产，空值使用商品轮播主图"
+          },
           "price": {
             "anyOf": [
               {
@@ -24352,6 +28525,147 @@
           "revision"
         ],
         "title": "OrderShippingSettingUpdate"
+      },
+      "PageResult_AdCategoryRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdCategoryRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[AdCategoryRead]"
+      },
+      "PageResult_AdRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[AdRead]"
+      },
+      "PageResult_AdminAddressRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAddressRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[AdminAddressRead]"
       },
       "PageResult_AdminOrderSummary_": {
         "properties": {
@@ -25104,6 +29418,53 @@
           "total_pages"
         ],
         "title": "PageResult[ConsumerWithdrawalRead]"
+      },
+      "PageResult_ContentBlockListItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContentBlockListItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[ContentBlockListItem]"
       },
       "PageResult_DurableTaskRead_": {
         "properties": {
@@ -26330,6 +30691,17 @@
             ],
             "title": "Channel",
             "description": "支付渠道代码"
+          },
+          "trade_type": {
+            "type": "string",
+            "enum": [
+              "jsapi",
+              "native",
+              "h5"
+            ],
+            "title": "Trade Type",
+            "default": "jsapi",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           }
         },
         "additionalProperties": false,
@@ -26347,6 +30719,12 @@
             "format": "uuid",
             "title": "Id",
             "description": "资源唯一标识"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id",
+            "description": "实际支付意图的原请求号，用于复用已有意图后的恢复查询"
           },
           "order_id": {
             "type": "string",
@@ -26412,11 +30790,48 @@
               }
             ],
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "trade_type": {
+            "type": "string",
+            "enum": [
+              "jsapi",
+              "native",
+              "h5"
+            ],
+            "title": "Trade Type",
+            "default": "jsapi",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "payment_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "payment_url_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url Expires At",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           }
         },
         "type": "object",
         "required": [
           "id",
+          "request_id",
           "order_id",
           "channel",
           "merchant_reference",
@@ -26433,6 +30848,12 @@
           "enabled": {
             "type": "boolean",
             "title": "Enabled",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "web_enabled": {
+            "type": "boolean",
+            "title": "Web Enabled",
+            "default": false,
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
           "attempt": {
@@ -26874,6 +31295,84 @@
         ],
         "title": "ProductCreate"
       },
+      "ProductDeleteBlockerRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "count"
+        ],
+        "title": "ProductDeleteBlockerRead"
+      },
+      "ProductDeleteCheckRead": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "description": "商品标识"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name",
+            "description": "商品名称快照"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "资源并发控制版本"
+          },
+          "deletable": {
+            "type": "boolean",
+            "title": "Deletable",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "sku_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Sku Ids",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "blockers": {
+            "items": {
+              "$ref": "#/components/schemas/ProductDeleteBlockerRead"
+            },
+            "type": "array",
+            "title": "Blockers",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_name",
+          "revision",
+          "deletable",
+          "sku_ids",
+          "blockers"
+        ],
+        "title": "ProductDeleteCheckRead"
+      },
       "ProductDetailRead": {
         "properties": {
           "name": {
@@ -27057,6 +31556,18 @@
             "type": "string",
             "title": "Url",
             "description": "文件的公开访问 URL 或站内路径"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
           "original_name": {
             "type": "string",
@@ -27535,6 +32046,255 @@
         ],
         "title": "ProductUpdate"
       },
+      "PublicAdCategoryRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "广告分类调用编码"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "广告分类名称，未配置时为空字符串"
+          },
+          "layout_type": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "single",
+              "grid"
+            ],
+            "title": "Layout Type",
+            "description": "展示形态"
+          },
+          "recommended_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Width",
+            "description": "建议图片宽度，单位像素"
+          },
+          "recommended_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Height",
+            "description": "建议图片高度，单位像素"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAdRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前有效可投放的广告列表"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "layout_type"
+        ],
+        "title": "PublicAdCategoryRead"
+      },
+      "PublicAdRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "广告唯一标识"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "广告标题"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle",
+            "description": "可选副标题"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url",
+            "description": "广告图片公开访问 URL"
+          },
+          "image_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Thumb Url",
+            "description": "广告图片缩略图 URL"
+          },
+          "image_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Width",
+            "description": "广告图片宽度，像素"
+          },
+          "image_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Height",
+            "description": "广告图片高度，像素"
+          },
+          "bg_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Color",
+            "description": "可选占位背景色"
+          },
+          "link_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "product",
+              "category",
+              "miniapp_page"
+            ],
+            "title": "Link Type",
+            "description": "跳转类型"
+          },
+          "target_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Id",
+            "description": "绑定跳转商品标识"
+          },
+          "target_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Id",
+            "description": "绑定跳转商品分类标识"
+          },
+          "link_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Value",
+            "description": "小程序内部页面路径"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "image_url",
+          "link_type"
+        ],
+        "title": "PublicAdRead"
+      },
+      "PublicContentBlockRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "请求的内容碎片编码"
+          },
+          "exists": {
+            "type": "boolean",
+            "title": "Exists",
+            "description": "当前是否存在有效且在生效期内的碎片内容"
+          },
+          "content_format": {
+            "type": "string",
+            "const": "block_html_v1",
+            "title": "Content Format",
+            "description": "内容格式版本标识",
+            "default": "block_html_v1"
+          },
+          "content_html": {
+            "type": "string",
+            "title": "Content Html",
+            "description": "公开渲染的安全 HTML 正文，未命中时为空字符串",
+            "default": ""
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "最近更新时间，未命中时为空"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "exists"
+        ],
+        "title": "PublicContentBlockRead"
+      },
       "PublicDetailImageRead": {
         "properties": {
           "url": {
@@ -27625,6 +32385,14 @@
             "type": "array",
             "title": "Images",
             "description": "图片公开地址"
+          },
+          "thumbnail_images": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Thumbnail Images",
+            "description": "列表缩略图，未生成缩略图时使用原图"
           },
           "skus": {
             "items": {
@@ -27730,6 +32498,14 @@
             "title": "Images",
             "description": "图片公开地址"
           },
+          "thumbnail_images": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Thumbnail Images",
+            "description": "列表缩略图，未生成缩略图时使用原图"
+          },
           "skus": {
             "items": {
               "$ref": "#/components/schemas/PublicSkuRead"
@@ -27831,6 +32607,30 @@
             "type": "boolean",
             "title": "Is Active",
             "description": "资源当前是否启用"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           }
         },
         "type": "object",
@@ -28949,6 +33749,70 @@
           "request_id"
         ],
         "title": "ResponseModel[ActionResult]"
+      },
+      "ResponseModel_AdCategoryRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdCategoryRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[AdCategoryRead]"
+      },
+      "ResponseModel_AdRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[AdRead]"
       },
       "ResponseModel_AddressRead_": {
         "properties": {
@@ -30102,6 +34966,70 @@
         ],
         "title": "ResponseModel[ConsumerUserRead]"
       },
+      "ResponseModel_ContentBlockRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ContentBlockRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[ContentBlockRead]"
+      },
+      "ResponseModel_CustomerOverviewRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CustomerOverviewRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[CustomerOverviewRead]"
+      },
       "ResponseModel_FreightQuote_": {
         "properties": {
           "code": {
@@ -30486,6 +35414,102 @@
           "request_id"
         ],
         "title": "ResponseModel[OrderShippingSettingRead]"
+      },
+      "ResponseModel_PageResult_AdCategoryRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_AdCategoryRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[AdCategoryRead]]"
+      },
+      "ResponseModel_PageResult_AdRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_AdRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[AdRead]]"
+      },
+      "ResponseModel_PageResult_AdminAddressRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_AdminAddressRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[AdminAddressRead]]"
       },
       "ResponseModel_PageResult_AdminOrderSummary__": {
         "properties": {
@@ -30998,6 +36022,38 @@
           "request_id"
         ],
         "title": "ResponseModel[PageResult[ConsumerWithdrawalRead]]"
+      },
+      "ResponseModel_PageResult_ContentBlockListItem__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_ContentBlockListItem_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[ContentBlockListItem]]"
       },
       "ResponseModel_PageResult_DurableTaskRead__": {
         "properties": {
@@ -31863,6 +36919,38 @@
         ],
         "title": "ResponseModel[PointsAccountRead]"
       },
+      "ResponseModel_ProductDeleteCheckRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProductDeleteCheckRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[ProductDeleteCheckRead]"
+      },
       "ResponseModel_ProductDetailRead_": {
         "properties": {
           "code": {
@@ -31958,6 +37046,70 @@
           "request_id"
         ],
         "title": "ResponseModel[ProductReviewRead]"
+      },
+      "ResponseModel_PublicAdCategoryRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PublicAdCategoryRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PublicAdCategoryRead]"
+      },
+      "ResponseModel_PublicContentBlockRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PublicContentBlockRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PublicContentBlockRead]"
       },
       "ResponseModel_PublicProductDetailRead_": {
         "properties": {
@@ -32183,6 +37335,38 @@
         ],
         "title": "ResponseModel[SiteProfileRead]"
       },
+      "ResponseModel_SmsChallengeRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SmsChallengeRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[SmsChallengeRead]"
+      },
       "ResponseModel_StandardValueRead_": {
         "properties": {
           "code": {
@@ -32343,6 +37527,70 @@
         ],
         "title": "ResponseModel[UserPrincipalOut]"
       },
+      "ResponseModel_WebCapabilitiesRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/WebCapabilitiesRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[WebCapabilitiesRead]"
+      },
+      "ResponseModel_WebSessionRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/WebSessionRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[WebSessionRead]"
+      },
       "ResponseModel_WechatReceiptRead_": {
         "properties": {
           "code": {
@@ -32439,6 +37687,42 @@
           "request_id"
         ],
         "title": "ResponseModel[bool]"
+      },
+      "ResponseModel_list_AdCategoryRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AdCategoryRead"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[list[AdCategoryRead]]"
       },
       "ResponseModel_list_AddressRead__": {
         "properties": {
@@ -32727,6 +38011,78 @@
           "request_id"
         ],
         "title": "ResponseModel[list[PermissionRead]]"
+      },
+      "ResponseModel_list_PublicAdCategoryRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAdCategoryRead"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[list[PublicAdCategoryRead]]"
+      },
+      "ResponseModel_list_PublicContentBlockRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PublicContentBlockRead"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[list[PublicContentBlockRead]]"
       },
       "ResponseModel_list_PublicProductRead__": {
         "properties": {
@@ -33933,6 +39289,19 @@
             "title": "Code",
             "description": "稳定程序代码"
           },
+          "image_asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Asset Id",
+            "description": "可选规格图片资产，空值使用商品轮播主图"
+          },
           "price": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
@@ -34040,6 +39409,30 @@
             ],
             "title": "Archived At",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           }
         },
         "additionalProperties": false,
@@ -34098,6 +39491,19 @@
             "pattern": "^[A-Za-z0-9_-]+$",
             "title": "Code",
             "description": "稳定程序代码"
+          },
+          "image_asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Asset Id",
+            "description": "可选规格图片资产，空值使用商品轮播主图"
           },
           "price": {
             "anyOf": [
@@ -34201,6 +39607,79 @@
           "revision"
         ],
         "title": "SkuUpdate"
+      },
+      "SmsChallengeRead": {
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Challenge Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "default": 300,
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "retry_after": {
+            "type": "integer",
+            "title": "Retry After",
+            "default": 60,
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "type": "object",
+        "required": [
+          "challenge_id"
+        ],
+        "title": "SmsChallengeRead"
+      },
+      "SmsLoginIn": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+861[3-9][0-9]{9}$",
+            "title": "Phone",
+            "description": "中国大陆手机号，使用 +86 前缀"
+          },
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Challenge Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Code",
+            "description": "稳定程序代码"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phone",
+          "challenge_id",
+          "code"
+        ],
+        "title": "SmsLoginIn"
+      },
+      "SmsSendIn": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+861[3-9][0-9]{9}$",
+            "title": "Phone",
+            "description": "中国大陆手机号，使用 +86 前缀"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phone"
+        ],
+        "title": "SmsSendIn"
       },
       "SpecificationConversion": {
         "properties": {
@@ -35027,6 +40506,26 @@
         ],
         "title": "ValidationError"
       },
+      "VersionedBatch": {
+        "properties": {
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/VersionedTarget"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Targets",
+            "description": "一至一百个不重复的目标及版本"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "targets"
+        ],
+        "title": "VersionedBatch"
+      },
       "VersionedTarget": {
         "properties": {
           "id": {
@@ -35155,6 +40654,68 @@
           "created_at"
         ],
         "title": "WalletLedgerRead"
+      },
+      "WebCapabilitiesRead": {
+        "properties": {
+          "login_enabled": {
+            "type": "boolean",
+            "title": "Login Enabled",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "registration_enabled": {
+            "type": "boolean",
+            "title": "Registration Enabled",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login_enabled",
+          "registration_enabled"
+        ],
+        "title": "WebCapabilitiesRead"
+      },
+      "WebSessionRead": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id",
+            "description": "登录会话唯一标识"
+          },
+          "access_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Access Expires At",
+            "description": "访问凭据过期时间"
+          },
+          "idle_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Idle Expires At",
+            "description": "会话空闲过期时间"
+          },
+          "absolute_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Absolute Expires At",
+            "description": "会话绝对过期时间"
+          },
+          "user": {
+            "$ref": "#/components/schemas/ConsumerUserRead",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "access_expires_at",
+          "idle_expires_at",
+          "absolute_expires_at",
+          "user"
+        ],
+        "title": "WebSessionRead"
       },
       "WechatLoginIn": {
         "properties": {

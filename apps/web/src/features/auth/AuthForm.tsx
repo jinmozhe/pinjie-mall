@@ -1,84 +1,77 @@
 "use client";
 
 import type { FormEvent } from "react";
-import type { SiteProfileRead } from "@pinjie/api-client";
-import { ArrowRight, LockKeyhole, UserRound } from "lucide-react";
+import type { SiteProfileRead, SmsChallengeRead } from "@pinjie/api-client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { webAuthApi } from "./api";
-import { ApiError, errorMessage } from "@/lib/api/http";
+import { errorMessage } from "@/lib/api/http";
 import { SiteBrand } from "@/features/site";
 
-export function AuthForm({
-  mode,
-  registrationEnabled = true,
-  siteProfile,
-}: {
-  mode: "login" | "register";
-  registrationEnabled?: boolean;
-  siteProfile?: SiteProfileRead;
-}) {
+export function AuthForm({ siteProfile }: { mode?: "login" | "register"; registrationEnabled?: boolean; siteProfile?: SiteProfileRead }) {
   const router = useRouter();
+  const client = useQueryClient();
+  const capabilities = useQuery({ queryKey: ["web-capabilities"], queryFn: webAuthApi.capabilities });
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [challenge, setChallenge] = useState<SmsChallengeRead>();
+  const [challengePhone, setChallengePhone] = useState("");
+  const [remaining, setRemaining] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
-  const [retryAfter, setRetryAfter] = useState<string>();
-
+  const busy = useRef(false);
+  useEffect(() => {
+    if (!remaining) return;
+    const timer = globalThis.setTimeout(() => setRemaining((value) => Math.max(0, value - 1)), 1000);
+    return () => globalThis.clearTimeout(timer);
+  }, [remaining]);
+  async function send() {
+    if (busy.current || remaining > 0) return;
+    if (!/^1[3-9][0-9]{9}$/.test(phone)) { setError("请输入有效的中国大陆手机号"); return; }
+    busy.current = true; setPending(true); setError(undefined); setChallenge(undefined);
+    try {
+      const result = await webAuthApi.sendSms(`+86${phone}`);
+      if (!Number.isInteger(result.retry_after) || (result.retry_after ?? 0) <= 0) throw new Error("验证码响应无效，请稍后重试");
+      setChallenge(result); setChallengePhone(phone); setRemaining(result.retry_after ?? 60); setCode("");
+    } catch (caught) { setError(errorMessage(caught)); }
+    finally { busy.current = false; setPending(false); }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
-    setError(undefined);
-    const form = new FormData(event.currentTarget);
-    const username = String(form.get("username") ?? "");
-    const password = String(form.get("password") ?? "");
+    if (busy.current || !challenge || challengePhone !== phone) return;
+    busy.current = true; setPending(true); setError(undefined);
     try {
-      if (mode === "login") await webAuthApi.login(username, password);
-      else await webAuthApi.register({
-        username,
-        password,
-        display_name: String(form.get("display_name") ?? "") || null,
-        email: String(form.get("email") ?? "") || null,
-      });
-      router.replace("/account");
-      router.refresh();
-    } catch (caught) {
-      setError(errorMessage(caught));
-      if (caught instanceof ApiError) setRetryAfter(caught.retryAfter);
-    } finally {
-      setPending(false);
-    }
+      await webAuthApi.login({ phone: `+86${phone}`, challenge_id: challenge.challenge_id, code });
+      client.clear();
+      const next = new globalThis.URLSearchParams(window.location.search).get("next");
+      const target = next && /^\/(account|cart|checkout|orders|addresses|benefits)(\/|\?|$)/.test(next) && !next.includes("\\") ? next : "/account";
+      router.replace(target); router.refresh();
+    } catch (caught) { setError(errorMessage(caught)); }
+    finally { busy.current = false; setPending(false); }
   }
-
-  return (
-    <main className="auth-shell">
-      <section className="auth-panel" aria-labelledby="auth-title">
-        <SiteBrand profile={siteProfile} />
-        <div className="auth-heading">
-          <p className="kicker">{mode === "login" ? "ACCOUNT ACCESS" : "CREATE ACCOUNT"}</p>
-          <h1 id="auth-title">{mode === "login" ? "欢迎回来" : "创建你的账户"}</h1>
-          <p>{mode === "login" ? "进入用户中心管理资料和登录设备。" : "用户名将作为默认登录标识，邮箱当前仅作联系资料。"}</p>
-        </div>
-        {error && <div className="form-alert" role="alert">{error}{retryAfter ? `，请在 ${retryAfter} 秒后重试` : ""}</div>}
-        <form className="auth-form" onSubmit={submit}>
-          <label htmlFor="username">用户名</label>
-          <div className="input-wrap"><UserRound aria-hidden="true" size={18} /><input id="username" name="username" autoComplete="username" minLength={3} maxLength={50} required /></div>
-          {mode === "register" && <>
-            <label htmlFor="display_name">显示名称 <span>选填</span></label>
-            <input id="display_name" name="display_name" maxLength={100} />
-            <label htmlFor="email">邮箱 <span>选填，尚未验证</span></label>
-            <input id="email" name="email" type="email" maxLength={320} autoComplete="email" />
-          </>}
-          <label htmlFor="password">密码</label>
-          <div className="input-wrap"><LockKeyhole aria-hidden="true" size={18} /><input id="password" name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "register" ? 6 : 1} maxLength={64} required /></div>
-          {mode === "register" && <p className="field-hint">至少 6 个字符，最多 64 个字符。</p>}
-          <button className="primary-action" disabled={pending} type="submit">{pending ? "正在提交" : mode === "login" ? "登录" : "注册并登录"}<ArrowRight aria-hidden="true" size={18} /></button>
-        </form>
-        {(mode === "register" || registrationEnabled) && <p className="auth-switch">{mode === "login" ? "还没有账户？" : "已经有账户？"}<Link href={mode === "login" ? "/register" : "/login"}>{mode === "login" ? "立即注册" : "返回登录"}</Link></p>}
-      </section>
-      <aside className="auth-context" aria-label="账户安全说明">
-        <div><p className="kicker">SECURE SESSION</p><h2>凭据留在浏览器的安全边界内</h2><p>访问令牌和刷新令牌由 HttpOnly Cookie 管理。用户中心不会把令牌写入页面、URL 或浏览器持久化存储。</p></div>
-      </aside>
-    </main>
-  );
+  return <main className="auth-shell">
+    <section className="auth-panel" aria-labelledby="auth-title">
+      <SiteBrand profile={siteProfile} />
+      <div className="auth-heading"><h1 id="auth-title">手机号登录</h1><p>使用已验证的手机号访问商城账户，查看订单与收货信息。</p></div>
+      {capabilities.isPending && <p role="status">正在确认登录服务</p>}
+      {capabilities.error && <div role="alert">{errorMessage(capabilities.error)}<button onClick={() => void capabilities.refetch()}>重试</button></div>}
+      {capabilities.data && !capabilities.data.login_enabled && <p role="status">网页短信登录尚未开放，您可以继续浏览商品。</p>}
+      {error && <div className="form-alert" role="alert">{error}</div>}
+      {capabilities.data?.login_enabled && <form className="auth-form" onSubmit={submit}>
+        <label htmlFor="phone">手机号</label>
+        <input id="phone" autoComplete="tel-national" inputMode="tel" maxLength={11} required value={phone} disabled={pending} onChange={(event) => { setPhone(event.target.value); setChallenge(undefined); }} />
+        <button type="button" className="secondary-action" disabled={pending || remaining > 0} onClick={() => void send()}>{remaining ? `${remaining} 秒后重新获取` : "获取验证码"}</button>
+        {challenge && <p role="status">验证码已发送，5 分钟内有效。</p>}
+        <label htmlFor="sms-code">验证码</label>
+        <input id="sms-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} disabled={pending} onChange={(event) => setCode(event.target.value)} />
+        {capabilities.data.registration_enabled && <p className="field-hint">未注册手机号验证成功后将创建商城账户。</p>}
+        <button className="primary-action" disabled={pending || !challenge || challengePhone !== phone} type="submit">{pending ? "正在处理" : "验证并登录"}</button>
+      </form>}
+      <p className="auth-switch"><Link href="/">返回商城</Link></p>
+    </section>
+    <aside className="auth-context"><div><h2>自营好物，安心选购</h2><p>商品由平台统一运营。订单、售后和账户服务，在网页和小程序中保持一致。</p></div></aside>
+  </main>;
 }

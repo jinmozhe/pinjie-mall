@@ -129,6 +129,7 @@ class AdminManagementService:
         return AdminUserRead(
             id=user.id,
             username=user.username,
+            phone_e164=user.phone_e164,
             display_name=user.display_name,
             email=user.email,
             avatar=user.avatar,

@@ -9,19 +9,20 @@ type BrowserApiRoute = { method: keyof typeof proxyHandlers; path: readonly stri
 
 const browserApiRoutes: readonly BrowserApiRoute[] = [
   { method: "GET", path: ["system", "site-profile"] },
-  { method: "POST", path: ["auth", "register"] },
-  { method: "POST", path: ["auth", "login"] },
-  { method: "POST", path: ["auth", "refresh"] },
-  { method: "POST", path: ["auth", "logout"] },
-  { method: "POST", path: ["assets", "upload"] },
+  { method: "POST", path: ["auth", "web", "sms"] },
+  { method: "POST", path: ["auth", "web", "login"] },
+  { method: "POST", path: ["auth", "web", "refresh"] },
+  { method: "POST", path: ["auth", "web", "logout"] },
+  { method: "POST", path: ["users", "me", "avatar-assets"] },
   { method: "GET", path: ["users", "me"] },
   { method: "PATCH", path: ["users", "me"] },
-  { method: "DELETE", path: ["users", "me"] },
   { method: "PUT", path: ["users", "me", "avatar"] },
-  { method: "POST", path: ["users", "me", "password"] },
   { method: "GET", path: ["users", "me", "sessions"], query: "?page=1&page_size=100" },
-  { method: "DELETE", path: ["users", "me", "sessions", sessionId] },
-  { method: "POST", path: ["users", "me", "sessions", "revoke-others"] },
+  { method: "POST", path: ["users", "me", "sessions", "revoke"] },
+  { method: "POST", path: ["users", "me", "sessions", "revocation-status"] },
+  { method: "POST", path: ["orders", sessionId, "payment-attempts"] },
+  { method: "GET", path: ["orders", sessionId, "payment-attempts", "by-request", sessionId] },
+  { method: "GET", path: ["distribution", "me", "wallets"] },
 ];
 
 describe("Web API profile proxy", () => {
@@ -49,6 +50,23 @@ describe("Web API profile proxy", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["POST", ["auth", "register"]],
+    ["POST", ["auth", "login"]],
+    ["POST", ["assets", "upload"]],
+    ["POST", ["users", "me", "password"]],
+    ["DELETE", ["users", "me"]],
+    ["DELETE", ["users", "me", "sessions", sessionId]],
+  ] as const)("rejects retired routes %s %s", async (method, path) => {
+    const response = await proxyHandlers[method](
+      new Request(`http://localhost:3000/api/v1/${path.join("/")}`, {
+        method, headers: { origin: "http://localhost:3000" },
+      }), context([...path]),
+    );
+    expect(response.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it.each(browserApiRoutes)("forwards Web browser API $method $path", async ({ method, path, query = "" }) => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     const routePath = [...path];
@@ -71,12 +89,12 @@ describe("Web API profile proxy", () => {
 
   it("rejects unsafe requests from another origin", async () => {
     const response = await POST(
-      new Request("http://localhost:3000/api/v1/auth/login", {
+      new Request("http://localhost:3000/api/v1/auth/web/login", {
         method: "POST",
         headers: { origin: "http://localhost:3001" },
         body: JSON.stringify({ username: "user", password: "secret" }),
       }),
-      context(["auth", "login"]),
+      context(["auth", "web", "login"]),
     );
 
     expect(response.status).toBe(403);
@@ -86,12 +104,12 @@ describe("Web API profile proxy", () => {
   it("fails closed when the authoritative Web origin is missing", async () => {
     vi.stubEnv("WEB_PUBLIC_ORIGIN", "");
     const response = await POST(
-      new Request("http://localhost:3000/api/v1/auth/login", {
+      new Request("http://localhost:3000/api/v1/auth/web/login", {
         method: "POST",
         headers: { origin: "http://localhost:3000" },
         body: JSON.stringify({ username: "user", password: "secret" }),
       }),
-      context(["auth", "login"]),
+      context(["auth", "web", "login"]),
     );
 
     expect(response.status).toBe(503);
@@ -123,21 +141,21 @@ describe("Web API profile proxy", () => {
     expect(headers.get("cookie")).not.toContain("pinjie_admin_access");
   });
 
-  it("allows only UUID session deletion paths", async () => {
+  it("allows only UUID address deletion paths", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     const allowed = await DELETE(
-      new Request(`http://localhost:3000/api/v1/users/me/sessions/${sessionId}`, {
+      new Request(`http://localhost:3000/api/v1/addresses/${sessionId}`, {
         method: "DELETE",
         headers: { origin: "http://localhost:3000" },
       }),
-      context(["users", "me", "sessions", sessionId]),
+      context(["addresses", sessionId]),
     );
     const rejected = await DELETE(
-      new Request("http://localhost:3000/api/v1/users/me/sessions/not-a-uuid", {
+      new Request("http://localhost:3000/api/v1/addresses/not-a-uuid", {
         method: "DELETE",
         headers: { origin: "http://localhost:3000" },
       }),
-      context(["users", "me", "sessions", "not-a-uuid"]),
+      context(["addresses", "not-a-uuid"]),
     );
 
     expect(allowed.status).toBe(204);
@@ -168,7 +186,7 @@ describe("Web API profile proxy", () => {
     ].join("\r\n");
 
     const response = await POST(
-      new Request("http://localhost:3000/api/v1/assets/upload", {
+      new Request("http://localhost:3000/api/v1/users/me/avatar-assets", {
         method: "POST",
         headers: {
           cookie: "pinjie_web_access=web-access; pinjie_admin_access=admin-access; pinjie_web_csrf=web-csrf",
@@ -178,12 +196,12 @@ describe("Web API profile proxy", () => {
         },
         body,
       }),
-      context(["assets", "upload"]),
+      context(["users", "me", "avatar-assets"]),
     );
 
     expect(response.status).toBe(201);
     const [target, init] = fetchMock.mock.calls[0] ?? [];
-    expect(String(target)).toBe("http://backend.test/api/v1/assets/upload");
+    expect(String(target)).toBe("http://backend.test/api/v1/users/me/avatar-assets");
     expect(new Headers(init?.headers).get("content-type")).toContain("multipart/form-data");
     expect((init as RequestInit & { duplex?: string })?.duplex).toBe("half");
   });

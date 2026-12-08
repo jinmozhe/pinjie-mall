@@ -16,7 +16,7 @@ from app.db.models.commerce_lifecycle import Fulfillment, PaymentAttempt, Refund
 from app.db.models.distribution import CommissionRecord, PointsAccount, WalletAccount, WithdrawalRequest
 from app.db.models.order import Order
 from app.db.repositories import SecurityRepository, SessionRepository, UserRepository
-from app.db.repositories.consumer_sessions import ConsumerSessionRepository
+from app.db.repositories.consumer_sessions import ConsumerProfile, ConsumerSessionRepository
 from app.domains.users import UserAccessService
 from app.domains.users.security_schemas import (
     ClosureCheckKey,
@@ -56,12 +56,18 @@ def login_session_read(row: UserSession, current_id: UUID, now: datetime) -> Con
 
 class ConsumerAccountService:
     def __init__(
-        self, *, session: AsyncSession, session_factory: async_sessionmaker[AsyncSession], metadata: RequestMetadata
+        self,
+        *,
+        session: AsyncSession,
+        session_factory: async_sessionmaker[AsyncSession],
+        metadata: RequestMetadata,
+        profile: ConsumerProfile = "miniapp_bearer",
     ) -> None:
         self.session = session
         self.session_factory = session_factory
         self.metadata = metadata
-        self.sessions = ConsumerSessionRepository(session)
+        self.profile = profile
+        self.sessions = ConsumerSessionRepository(session, profile)
         self.access = UserAccessService(session)
 
     async def list_sessions(
@@ -114,9 +120,19 @@ class ConsumerAccountService:
             if (
                 current is None
                 or current.user_id != user_id
-                or current.credential_profile != "miniapp_bearer"
-                or current.client_id != "pinjie-miniapp"
-                or current.csrf_digest is not None
+                or current.credential_profile != self.profile
+                or not (
+                    (
+                        current.credential_profile == "miniapp_bearer"
+                        and current.client_id == "pinjie-miniapp"
+                        and current.csrf_digest is None
+                    )
+                    or (
+                        current.credential_profile == "browser_cookie"
+                        and current.client_id == "pinjie-web"
+                        and current.csrf_digest is not None
+                    )
+                )
                 or current.revoked_at is not None
                 or user.credential_version != credential_version
                 or min(current.idle_expires_at, current.absolute_expires_at) <= now
@@ -124,18 +140,19 @@ class ConsumerAccountService:
                 raise bearer_error(ErrorCode.AUTH_SESSION_REVOKED)
             rows = await self.sessions.targets(user_id, payload.session_ids, for_update=True)
             if {row.id for row in rows} != set(payload.session_ids):
-                raise AppException(
-                    status_code=404, code=ErrorCode.NOT_FOUND, message="目标会话不存在或不属于本人小程序"
-                )
+                raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="目标会话不存在或不属于本人")
             for row in rows:
                 if row.revoked_at is None:
-                    row.revoked_at, row.revoke_reason = now, "miniapp_user_revoked"
+                    row.revoked_at, row.revoke_reason = (
+                        now,
+                        f"{'web' if self.profile == 'browser_cookie' else 'miniapp'}_user_revoked",
+                    )
             SecurityRepository(self.session).add_login_event(
                 login_event(
                     principal_type="user",
                     principal_id=user_id,
                     identifier_digest=None,
-                    event_type="miniapp_sessions_revoke",
+                    event_type=f"{'web' if self.profile == 'browser_cookie' else 'miniapp'}_sessions_revoke",
                     succeeded=True,
                     reason_code="SESSIONS_REVOKED",
                     metadata=self.metadata,
@@ -149,7 +166,7 @@ class ConsumerAccountService:
         return await AuditCoordinator(
             session=self.session, session_factory=self.session_factory, actor_id=user_id, metadata=self.metadata
         ).execute(
-            action="miniapp.sessions.revoke",
+            action=f"{'web' if self.profile == 'browser_cookie' else 'miniapp'}.sessions.revoke",
             target_type="user_session",
             target_id=payload.session_ids[0] if len(payload.session_ids) == 1 else None,
             actor_type="user",

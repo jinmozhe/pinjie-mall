@@ -13,18 +13,7 @@ describe("AvatarUploader", () => {
   it("uploads an image through the shared Web request pipeline", async () => {
     const upload = vi.spyOn(assetApi, "upload").mockResolvedValue({
       id: "01900000-0000-7000-8000-000000000020",
-      uploader_type: "user",
-      uploader_id: "01900000-0000-7000-8000-000000000021",
-      storage_driver: "local",
-      file_key: "avatar/20260825/avatar.png",
-      original_name: "avatar.png",
-      mime_type: "image/png",
-      file_size: 16,
-      file_hash: "b".repeat(64),
       url: "/static/uploads/avatar/20260825/avatar.png",
-      scene: "avatar",
-      created_at: "2026-08-25T00:00:00Z",
-      updated_at: "2026-08-25T00:00:00Z",
     });
     const onChange = vi.fn();
     const onUploaded = vi.fn();

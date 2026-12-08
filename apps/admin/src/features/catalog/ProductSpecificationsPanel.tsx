@@ -47,6 +47,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { QueryState } from "@/components/PageFrame";
 import { StandardConfirmModal } from "@/components/StandardConfirmModal";
+import { AssetImageField } from "@/components/Uploader";
 import { commerceApi } from "@/lib/api/commerce";
 import { errorMessage } from "@/lib/api/http";
 import { useLockedMutation } from "@/lib/useLockedMutation";
@@ -82,6 +83,7 @@ type CandidateFormValues = {
 
 type SkuFormValues = {
   code?: string;
+  image_asset_id?: string | null;
   cost_price?: number | string | null;
   is_active?: boolean;
   market_price?: number | string | null;
@@ -302,6 +304,7 @@ function SkuEditorModal({
     form.resetFields();
     form.setFieldsValue({
       code: sku?.code,
+      image_asset_id: sku?.image_asset_id ?? null,
       price: sku?.price ?? "0",
       cost_price: sku?.cost_price ?? null,
       market_price: sku?.market_price ?? null,
@@ -319,6 +322,8 @@ function SkuEditorModal({
     if (specValueIds.length !== dimensions.length) throw new Error("请为每个当前销售维度选择一个候选值");
     const input: SkuUpdate = {
       code,
+      image_asset_id: values.image_asset_id ?? null,
+      wholesale_prices: sku?.wholesale_prices ?? [],
       price: textValue(values.price) ?? "0",
       cost_price: textValue(values.cost_price),
       market_price: textValue(values.market_price),
@@ -347,6 +352,9 @@ function SkuEditorModal({
       {!sku && <Alert showIcon type="info" title="新增 SKU 的可售库存初始为 0，保存后请通过库存盘点调整。" className="mb-16" />}
       {sku && dimensions.length > 0 && <Alert showIcon type="warning" title="已存在 SKU 的规格组合不可原位修改。需要变更货品身份时，请使用规格转换。" className="mb-16" />}
       <Form form={form} layout="vertical" disabled={write.isPending}>
+        <Form.Item name="image_asset_id" label="规格图片" extra="从商品素材库选择，留空使用商品主图。可先在商品图集中上传图片。">
+          <AssetImageField initialUrl={sku?.thumb_url ?? sku?.image_url} disabled={write.isPending} />
+        </Form.Item>
         <Flex gap={12} wrap>
           <Form.Item name="code" label="SKU 编码" tooltip="唯一商品规格编码/货号，用于仓储管理与物流发货" rules={[{ required: true, whitespace: true, max: 100 }]} style={{ minWidth: 220, flex: "1 1 220px" }}>
             <Input maxLength={100} placeholder="SKU 编码 / 货号" />
@@ -699,7 +707,7 @@ export function ProductSpecificationsPanel({
     [templateRows],
   );
   const legacyVariants = useMemo(
-    () => currentAdoptions.filter((adoption) => adoption.is_variant && (!adoption.attribute_id || !templateVariantIds.has(adoption.attribute_id))),
+    () => currentAdoptions.filter((adoption) => adoption.is_variant && adoption.attribute_id && !templateVariantIds.has(adoption.attribute_id)),
     [currentAdoptions, templateVariantIds],
   );
   const dependenciesLoading = templateQuery.isLoading || attributeQueries.some((query) => query.isLoading) || valueQueries.some((query) => query.isLoading);

@@ -160,3 +160,34 @@ async def test_closure_is_read_only_and_foreign_rights_are_excluded(factory: asy
         persisted_points = await session.get(PointsAccount, points.id)
         assert persisted_wallet is not None and persisted_wallet.debt_amount == Decimal("2.00")
         assert persisted_points is not None and persisted_points.frozen_points == 3
+
+
+async def test_browser_sessions_cannot_read_or_revoke_miniapp_targets(
+    factory: async_sessionmaker[AsyncSession],
+) -> None:
+    owner = new_uuid7()
+    browser, target, miniapp = login(owner, browser=True), login(owner, browser=True), login(owner)
+    async with factory() as session:
+        session.add(User(id=owner, username=f"web-account-{owner}"))
+        await session.flush()
+        session.add_all([browser, target, miniapp])
+        await session.commit()
+    async with factory() as session:
+        service = ConsumerAccountService(
+            session=session,
+            session_factory=factory,
+            metadata=RequestMetadata("web-account-test", "web-account-test", None, None, None),
+            profile="browser_cookie",
+        )
+        page = await service.list_sessions(owner, browser.id, 1, 100)
+        assert {item.id for item in page.items} == {browser.id, target.id}
+        status = await service.revocation_status(owner, ConsumerSessionTargets(session_ids=[miniapp.id]))
+        assert status.sessions[0].state == "not_found"
+        with pytest.raises(AppException):
+            await service.revoke(owner, browser.id, 1, ConsumerSessionTargets(session_ids=[target.id, miniapp.id]))
+        saved = await session.get(UserSession, target.id)
+        assert saved is not None and saved.revoked_at is None
+        result = await service.revoke(owner, browser.id, 1, ConsumerSessionTargets(session_ids=[target.id]))
+        assert result.sessions[0].state == "revoked"
+        untouched = await session.get(UserSession, miniapp.id)
+        assert untouched is not None and untouched.revoked_at is None

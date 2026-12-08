@@ -1,30 +1,24 @@
 import {
   getSiteProfileApiV1SystemSiteProfileGet,
-  getSystemCapabilitiesApiV1SystemCapabilitiesGet,
   getSystemStatusApiV1SystemStatusGet,
 } from "@pinjie/api-client";
-import type { SiteProfileRead, SystemStatus, UserPrincipalOut } from "@pinjie/api-client";
+import type { SiteProfileRead, SystemStatus, ConsumerUserRead, WebCapabilitiesRead } from "@pinjie/api-client";
 import { createClient } from "@pinjie/api-client/client";
 import { cookies } from "next/headers";
 import { cache } from "react";
-
-import { DEFAULT_SITE_PROFILE } from "@/features/site";
 
 const WEB_COOKIE_NAMES = new Set(["pinjie_web_access", "pinjie_web_refresh", "pinjie_web_csrf"]);
 
 export const fetchSiteProfile = cache(async (): Promise<SiteProfileRead> => {
   const baseURL = process.env.BACKEND_INTERNAL_URL;
-  if (!baseURL) return DEFAULT_SITE_PROFILE;
+  if (!baseURL) throw new Error("商城服务尚未配置");
   const serverClient = createClient({ baseURL });
-  try {
-    const result = await getSiteProfileApiV1SystemSiteProfileGet({
-      client: serverClient,
-      throwOnError: true,
-    });
-    return result.data.data;
-  } catch {
-    return DEFAULT_SITE_PROFILE;
-  }
+  const result = await getSiteProfileApiV1SystemSiteProfileGet({
+    client: serverClient,
+    throwOnError: true,
+    signal: globalThis.AbortSignal.timeout(10000),
+  });
+  return result.data.data;
 });
 
 function webCookies(cookieHeader: string): string {
@@ -55,13 +49,11 @@ export async function fetchRegistrationState(): Promise<RegistrationState> {
   const baseURL = process.env.BACKEND_INTERNAL_URL;
   if (!baseURL) return "unavailable";
 
-  const serverClient = createClient({ baseURL });
   try {
-    const result = await getSystemCapabilitiesApiV1SystemCapabilitiesGet({
-      client: serverClient,
-      throwOnError: true,
-    });
-    return result.data.data.registration_enabled ? "enabled" : "disabled";
+    const response = await fetch(new URL("/api/v1/auth/web/capabilities", baseURL), { cache: "no-store", signal: globalThis.AbortSignal.timeout(10000) });
+    if (!response.ok) return "unavailable";
+    const result = await response.json() as { data: WebCapabilitiesRead };
+    return result.data.registration_enabled ? "enabled" : "disabled";
   } catch {
     return "unavailable";
   }
@@ -75,16 +67,17 @@ export class ServerAuthError extends Error {
 
 export type ServerAuthenticationState = "authenticated" | "anonymous" | "unavailable";
 
-export async function fetchCurrentUser(): Promise<UserPrincipalOut> {
+export async function fetchCurrentUser(): Promise<ConsumerUserRead> {
   const baseURL = process.env.BACKEND_INTERNAL_URL;
   if (!baseURL) throw new ServerAuthError(503);
   const cookieStore = await cookies();
   const response = await fetch(new URL("/api/v1/users/me", baseURL), {
     cache: "no-store",
+    signal: globalThis.AbortSignal.timeout(10000),
     headers: { accept: "application/json", cookie: webCookies(cookieStore.toString()) },
   });
   if (!response.ok) throw new ServerAuthError(response.status);
-  const payload = (await response.json()) as { data: UserPrincipalOut };
+  const payload = (await response.json()) as { data: ConsumerUserRead };
   return payload.data;
 }
 

@@ -4,7 +4,7 @@ import { canInvokePayment, isPaymentRequestId, shouldPollPayment } from './payme
 
 describe('payment recovery boundaries', () => {
   const attempt: PaymentAttemptRead = {
-    id: 'id', order_id: 'order', channel: 'wechat', merchant_reference: 'reference',
+    id: 'id', request_id: '01900000-0000-7000-8000-000000000001', order_id: 'order', channel: 'wechat', merchant_reference: 'reference',
     status: 'pending', amount: '10.00', currency: 'CNY', unavailable_reason: null,
     created_at: '2026-11-18T00:00:00Z',
     payment_parameters: { timeStamp: '1', nonceStr: 'nonce', package: 'prepay_id=id', signType: 'RSA', paySign: 'signature' },

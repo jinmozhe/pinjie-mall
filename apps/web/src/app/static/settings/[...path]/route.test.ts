@@ -46,4 +46,39 @@ describe("settings media proxy", () => {
     expect(unversioned.status).toBe(404);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each(["png", "jpg", "webp"])("proxies immutable backend logo keys (%s)", async (extension) => {
+    const name = `logo-0123456789abcdef0123456789abcdef.${extension}`;
+    fetchMock.mockResolvedValue(new Response("image", { status: 200 }));
+    const response = await GET(
+      new Request(`http://localhost:3000/static/settings/site/${name}?v=4`),
+      context(["site", name]),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    const [target] = fetchMock.mock.calls[0] ?? [];
+    expect(String(target)).toBe(`http://backend.test/static/settings/site/${name}?v=4`);
+  });
+
+  it.each(["logo-short.png", "logo-0123456789abcdef0123456789abcdef.svg", "../logo.png"])(
+    "rejects invalid immutable paths (%s)",
+    async (name) => {
+      const response = await GET(
+        new Request("http://localhost:3000/static/settings/site/invalid?v=4"),
+        context(["site", name]),
+      );
+      expect(response.status).toBe(404);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([404, 503])("does not cache upstream failure %s as immutable", async (status) => {
+    fetchMock.mockResolvedValue(new Response("unavailable", { status }));
+    const response = await GET(
+      new Request("http://localhost:3000/static/settings/site/logo.png?v=3"),
+      context(["site", "logo.png"]),
+    );
+    expect(response.status).toBe(status);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
 });

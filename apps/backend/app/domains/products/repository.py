@@ -1,10 +1,21 @@
+from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import Select, delete, func, or_, select, text
+from sqlalchemy import Select, and_, delete, exists, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
+from sqlalchemy.sql.selectable import ScalarSelect
 
 from app.db.models.asset import Asset
+from app.db.models.catalog import (
+    ProductAttributeValue,
+    ProductSkuSpecValue,
+    ProductSpecAttribute,
+    ProductSpecValue,
+    SpecAttribute,
+    SpecAttributeValue,
+)
 from app.db.models.product import Category, Product, ProductDetailImage, ProductImage, ProductSku
 
 from .catalog_repository import CatalogRepository
@@ -16,6 +27,20 @@ class ProductRepository(CatalogRepository):
 
     async def lock_catalog(self) -> None:
         await self.session.execute(text("SELECT pg_advisory_xact_lock(722341901)"))
+
+    async def delete_unused(self, product_id: UUID) -> None:
+        for model in (
+            ProductSkuSpecValue,
+            ProductAttributeValue,
+            ProductSpecValue,
+            ProductSpecAttribute,
+            ProductImage,
+            ProductDetailImage,
+            ProductSku,
+        ):
+            await self.session.execute(delete(model).where(model.product_id == product_id))
+        await self.session.execute(delete(Product).where(Product.id == product_id))
+        await self.session.flush()
 
     async def categories(self) -> list[Category]:
         return list(
@@ -78,9 +103,11 @@ class ProductRepository(CatalogRepository):
             )
         )
 
-    async def image_urls_for_products(self, product_ids: list[UUID]) -> dict[UUID, list[str]]:
+    async def image_urls_for_products(
+        self, product_ids: list[UUID], *, thumbnails: bool = False
+    ) -> dict[UUID, list[str]]:
         rows = await self.session.execute(
-            select(ProductImage.product_id, Asset.url)
+            select(ProductImage.product_id, func.coalesce(Asset.thumb_url, Asset.url) if thumbnails else Asset.url)
             .join(Asset, ProductImage.asset_id == Asset.id)
             .where(ProductImage.product_id.in_(product_ids))
             .order_by(ProductImage.product_id, ProductImage.position)
@@ -89,6 +116,14 @@ class ProductRepository(CatalogRepository):
         for product_id, url in rows.tuples():
             result.setdefault(product_id, []).append(url)
         return result
+
+    async def sku_image_urls(self, sku_ids: list[UUID]) -> dict[UUID, tuple[str, str]]:
+        rows = await self.session.execute(
+            select(ProductSku.id, Asset.url, func.coalesce(Asset.thumb_url, Asset.url))
+            .join(Asset, Asset.id == ProductSku.image_asset_id)
+            .where(ProductSku.id.in_(sku_ids))
+        )
+        return {sku_id: (url, thumb) for sku_id, url, thumb in rows.tuples()}
 
     async def image_assets(self, product_id: UUID, *, detail: bool = False) -> list[Asset]:
         """Read-only projection of images already bound to this product."""
@@ -151,6 +186,7 @@ class ProductRepository(CatalogRepository):
         status: str | None = None,
         product_type: str | None = None,
         is_home_recommended: bool | None = None,
+        sort: Literal["price_asc", "price_desc"] | None = None,
     ) -> tuple[list[Product], int]:
         query = select(Product)
         if search:
@@ -177,10 +213,59 @@ class ProductRepository(CatalogRepository):
         if public:
             query = self._public_query(query, category_id)
         total = int(await self.session.scalar(select(func.count()).select_from(query.subquery())) or 0)
+        if public and sort is not None:
+            price = self._public_lowest_price_subquery()
+            query = query.order_by(price.asc().nulls_last() if sort == "price_asc" else price.desc().nulls_last())
         rows = await self.session.scalars(
             query.order_by(Product.id.desc()).offset((page - 1) * page_size).limit(page_size)
         )
         return list(rows), total
+
+    @staticmethod
+    def _public_lowest_price_subquery() -> ScalarSelect[Decimal]:
+        """Match the public SKU availability checks before choosing the lowest price."""
+        inactive_adoption = exists(
+            select(1)
+            .select_from(ProductSpecAttribute)
+            .outerjoin(SpecAttribute, SpecAttribute.id == ProductSpecAttribute.attribute_id)
+            .where(
+                ProductSpecAttribute.product_id == Product.id,
+                ProductSpecAttribute.is_current.is_(True),
+                ProductSpecAttribute.attribute_id.is_not(None),
+                or_(SpecAttribute.id.is_(None), SpecAttribute.is_active.is_(False)),
+            )
+            .correlate(Product)
+        )
+        inactive_selection = exists(
+            select(1)
+            .select_from(ProductSkuSpecValue)
+            .outerjoin(ProductSpecValue, ProductSpecValue.id == ProductSkuSpecValue.spec_value_id)
+            .outerjoin(SpecAttributeValue, SpecAttributeValue.id == ProductSpecValue.value_id)
+            .where(
+                ProductSkuSpecValue.sku_id == ProductSku.id,
+                or_(
+                    ProductSpecValue.id.is_(None),
+                    ProductSpecValue.is_current.is_(False),
+                    and_(
+                        ProductSpecValue.value_id.is_not(None),
+                        or_(SpecAttributeValue.id.is_(None), SpecAttributeValue.is_active.is_(False)),
+                    ),
+                ),
+            )
+            .correlate(ProductSku)
+        )
+        return (
+            select(func.min(ProductSku.price))
+            .where(
+                ProductSku.product_id == Product.id,
+                ProductSku.is_active.is_(True),
+                ProductSku.archived_at.is_(None),
+                ~inactive_adoption,
+                ~inactive_selection,
+            )
+            .correlate(Product)
+            .scalar_subquery()
+        )
 
     @staticmethod
     def _public_query(query: Select[tuple[Product]], category_id: UUID | None = None) -> Select[tuple[Product]]:

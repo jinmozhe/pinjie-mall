@@ -19,6 +19,7 @@ from app.db.transaction import transaction_scope
 from app.domains.inventory.repository import InventoryRepository
 from app.domains.inventory.schemas import InventoryAdjustment, InventoryMovementRead
 from app.domains.inventory.service import InventoryService
+from app.services.product_deletion import ProductDeletionQuery
 
 
 @pytest.fixture
@@ -103,6 +104,26 @@ async def test_concurrent_inventory_adjustments_commit_only_once(inventory_datab
             select(func.count()).select_from(InventoryMovement).where(InventoryMovement.sku_id == sku_id)
         )
         assert count == 1
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_zero_inventory_with_movement_history_still_blocks_product_deletion(inventory_database) -> None:
+    sessions, sku_id = inventory_database
+    async with sessions() as session, transaction_scope(session):
+        await InventoryService(InventoryRepository(session)).adjust(
+            sku_id,
+            InventoryAdjustment(request_id=new_uuid7(), revision=1, quantity_delta=-10, reason="测试清零"),
+            new_uuid7(),
+        )
+    async with sessions() as session:
+        sku = await session.get(ProductSku, sku_id)
+        assert sku is not None
+        result = await ProductDeletionQuery(session).inspect(sku.product_id)
+        assert not result.deletable
+        blockers = {blocker.code for blocker in result.blockers}
+        assert "inventory_movements" in blockers
+        assert "inventory_nonzero" not in blockers
 
 
 @pytest.mark.integration

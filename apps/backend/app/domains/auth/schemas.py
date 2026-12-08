@@ -73,3 +73,28 @@ class ConsumerSessionRead(BaseModel):
 
 class ConsumerCapabilitiesRead(BaseModel):
     login_enabled: bool
+
+
+class SmsSendIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    phone: str = Field(pattern=r"^\+861[3-9][0-9]{9}$", repr=False, description="中国大陆手机号，使用 +86 前缀")
+
+
+class SmsLoginIn(SmsSendIn):
+    challenge_id: UUID
+    code: str = Field(pattern=r"^[0-9]{6}$", repr=False)
+
+
+class SmsChallengeRead(BaseModel):
+    challenge_id: UUID
+    expires_in: int = 300
+    retry_after: int = 60
+
+
+class WebCapabilitiesRead(BaseModel):
+    login_enabled: bool
+    registration_enabled: bool
+
+
+class WebSessionRead(RefreshSessionOut):
+    user: ConsumerUserRead

@@ -6,6 +6,8 @@
 
 用户已确认 V1 视觉风格。当前完整设计为 V2，共 188 张独立页面、弹层和状态图，另有 36 张分组总览。沿用原有样式，按 PRD 和当前后端能力绘制；扩展页面与流程尚待用户评审。
 
+图片、离线图集及其生成元数据保留绘制时的设计快照，其中的“尚未接入”说明不作为当前工程结论。2026-12-08 已有身份交易、支付适配和运营内容源码，本机开发库已升级；当前证据以[整合计划](../../../plans/2026-12-07_自营商城多端整合计划.md)、PRD 和实际页面为准，未生成新截图或执行微信动态验收。
+
 - [打开完整图片图集](gallery-v2.html)：直接在本地浏览器打开，无需启动服务；按十个模块浏览，点击图片查看原图，展开每页的接口与设计边界。
 - [完整页面目录](catalog-v2.md)：全部图片的稳定链接与能力分类。
 - [接口与现有能力映射](api-coverage.md)：当前消费端接口、业务状态、源码证据和待补齐边界。
@@ -55,7 +57,7 @@
 
 当前截图采用程序化绘制，未使用 AI 图片服务，也未从可运行页面截取。绘图无需 Backend、Admin、Node 服务或网络；不修改根依赖和锁文件。使用有 Pillow 的 Python；Windows 默认使用系统微软雅黑，其他环境通过 `--font` 和 `--bold-font` 指定中文字体。V1 使用 `python docs/design/miniapp/render_mockups.py`，完整图集使用 `python docs/design/miniapp/render_suite.py --version v3` 创建后续版本。脚本拒绝覆盖已有版本，修订时明确新版本文件名。
 
-独立 HTML/CSS 原型按需存放在本目录，当前公开浏览交互直接落地 Taro 源码，不重复制作业务 HTML。离线设计资料不启动 Web 服务，不进入冻结的 apps/web。正式 TabBar 图标位于 apps/miniapp/src/assets，由 scripts/design/render-miniapp-tab-icons.mjs 从锁定的 NutUI 图标导出，生成和核验命令见[工程标准](../../architecture/miniapp-engineering-standard.md#7-样式单位与包体)，小程序代码不引用设计目录。
+独立 HTML/CSS 原型按需存放在本目录，公开浏览交互直接落地 Taro 源码，不重复制作业务 HTML。离线设计资料不进入消费者 apps/web 的业务源码。正式 TabBar 图标位于 apps/miniapp/src/assets，由 scripts/design/render-miniapp-tab-icons.mjs 从锁定的 NutUI 图标导出，生成和核验命令见[工程标准](../../architecture/miniapp-engineering-standard.md#7-样式单位与包体)，小程序代码不引用设计目录。
 
 ## 确认与验收
 

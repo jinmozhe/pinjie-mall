@@ -761,17 +761,22 @@ async def test_catalog_operating_flow_and_atomic_batch_conflicts(shop):
     await shop.commerce.products_status_batch(
         ProductStatusBatch(targets=[VersionedTarget(id=product.id, revision=product.revision)], status="on_sale")
     )
-    with pytest.raises(AppException) as unavailable:
-        await shop.commerce.shipping_quote(
-            shipping.id, FreightQuoteInput(province_code="110000", pieces=3, weight_grams=0, items_amount="300.00")
-        )
-    assert unavailable.value.code == "COMMERCE_UPGRADE_REQUIRED"
+    quote_input = FreightQuoteInput(province_code="110000", pieces=3, weight_grams=0, items_amount="300.00")
+    quote = await shop.commerce.shipping_quote(shipping.id, quote_input)
+    assert quote.template_id == shipping.id and quote.revision == shipping.revision
+    assert quote.freight == Decimal("4.00") and quote.free_shipping is False
+    with pytest.raises(AppException) as missing:
+        await shop.commerce.shipping_quote(new_uuid7(), quote_input)
+    assert missing.value.code == "SHIPPING_NOT_FOUND"
     assert (await shop.commerce.shipping_page(1, 100)).total >= 1
     await shop.session.commit()
     await shop.commerce.shipping_status_batch(
         ActiveStatusBatch(targets=[VersionedTarget(id=shipping.id, revision=shipping.revision)], is_active=False)
     )
     assert not (await shop.commerce.shipping_read(shipping.id)).is_active
+    with pytest.raises(AppException) as inactive:
+        await shop.commerce.shipping_quote(shipping.id, quote_input)
+    assert inactive.value.code == "SHIPPING_QUOTE_REJECTED"
     assert (await shop.commerce.inventory_history(sku.id, 1, 20)).total == 1
 
 

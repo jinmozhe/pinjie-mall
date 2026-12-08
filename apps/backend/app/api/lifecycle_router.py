@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.dependencies import PhoneUserPrincipal as UserPrincipal
 from app.api.dependencies import require_admin_csrf, require_permission
@@ -11,6 +11,7 @@ from app.api.wechat_pay_router import WechatPayment
 from app.core.context import current_request_id
 from app.core.identifiers import new_uuid7
 from app.core.pagination import PageResult
+from app.core.request_metadata import request_metadata
 from app.core.response import ResponseModel, success_response
 from app.domains.admin.permissions import PermissionCode
 from app.domains.lifecycle import (
@@ -58,10 +59,10 @@ async def admin_fulfillment_read(order_id: UUID, service: Lifecycle) -> Response
     summary="创建支付意图",
 )
 async def initiate_payment(
-    order_id: UUID, payload: PaymentAttemptCreate, service: WechatPayment, current: UserPrincipal
+    order_id: UUID, payload: PaymentAttemptCreate, service: WechatPayment, current: UserPrincipal, request: Request
 ) -> ResponseModel[PaymentAttemptRead]:
     return success_response(
-        data=await service.initiate(current.user.id, order_id, payload),
+        data=await service.initiate(current.user.id, order_id, payload, client_ip=request_metadata(request).ip_address),
         request_id=current_request_id(),
     )
 

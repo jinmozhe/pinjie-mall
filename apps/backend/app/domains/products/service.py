@@ -52,6 +52,14 @@ class ProductService(SpecificationService):
     async def lock_changes(self) -> None:
         await self.repository.lock_catalog()
 
+    async def delete_unused_in_open_transaction(self, product_id: UUID, revision: int) -> None:
+        product = await self.repository.get(product_id, lock=True)
+        if product is None or product.revision != revision or product.status == "on_sale":
+            raise AppException(
+                status_code=409, code=ErrorCode.PRODUCT_REVISION_CONFLICT, message="商品状态已变更，请重新预检"
+            )
+        await self.repository.delete_unused(product_id)
+
     async def available_sku_ids(self, sku_ids: list[UUID]) -> set[UUID]:
         categories = {row.id: row for row in await self.repository.categories()}
         grouped: dict[UUID, list[UUID]] = {}
@@ -224,6 +232,7 @@ class ProductService(SpecificationService):
             ProductImageRead(
                 asset_id=asset.id,
                 url=asset.url,
+                thumb_url=asset.thumb_url,
                 original_name=asset.original_name,
                 file_size=asset.file_size,
                 width=asset.width,
@@ -254,7 +263,11 @@ class ProductService(SpecificationService):
             raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
         snapshot = await self.repository.catalog_snapshot([row.id])
         skus, _, images = await self.repository.details([row.id])
-        return await self._public_read(row, visible_categories, snapshot, skus[row.id], images[row.id])
+        sku_images = await self.repository.sku_image_urls([sku.id for sku in skus[row.id]])
+        thumbnails = await self.repository.image_urls_for_products([row.id], thumbnails=True)
+        return await self._public_read(
+            row, visible_categories, snapshot, skus[row.id], images[row.id], sku_images, thumbnails.get(row.id, [])
+        )
 
     async def _public_category_ids(self) -> set[UUID]:
         # Product visibility needs category status only, not each category's icon URL.
@@ -276,6 +289,8 @@ class ProductService(SpecificationService):
         snapshot: CatalogSnapshot,
         skus: list[ProductSku],
         images: list[str],
+        sku_images: dict[UUID, tuple[str, str]],
+        thumbnails: list[str],
     ) -> PublicProductRead:
         if row.status != "on_sale":
             raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
@@ -284,7 +299,12 @@ class ProductService(SpecificationService):
         adoptions = snapshot.adoptions.get(row.id, [])
         selections = snapshot.selections.get(row.id, [])
         visible_skus = [
-            PublicSkuRead.model_validate(sku)
+            PublicSkuRead.model_validate(sku).model_copy(
+                update={
+                    "image_url": sku_images[sku.id][0] if sku.id in sku_images else None,
+                    "thumb_url": sku_images[sku.id][1] if sku.id in sku_images else None,
+                }
+            )
             for sku in skus
             if await self.sku_is_available(sku, adoptions, selections, snapshot=snapshot)
         ]
@@ -297,6 +317,7 @@ class ProductService(SpecificationService):
             category_id=row.category_id,
             brand_id=row.brand_id,
             images=images,
+            thumbnail_images=thumbnails,
             skus=visible_skus,
             attributes=await self.adoption_reads(row.id, current_only=True, snapshot=snapshot),
         )
@@ -329,10 +350,18 @@ class ProductService(SpecificationService):
         )
 
     async def public_page(
-        self, page: int, page_size: int, *, category_id: UUID | None = None, search: str | None = None
+        self,
+        page: int,
+        page_size: int,
+        *,
+        category_id: UUID | None = None,
+        search: str | None = None,
+        sort: Literal["price_asc", "price_desc"] | None = None,
     ) -> PageResult[PublicProductRead]:
         keyword = search.strip() if search is not None else None
-        rows, total = await self.repository.page(page, page_size, public=True, category_id=category_id, search=keyword)
+        rows, total = await self.repository.page(
+            page, page_size, public=True, category_id=category_id, search=keyword, sort=sort
+        )
         return PageResult[PublicProductRead].create(
             items=await self._public_reads(rows), page=page, page_size=page_size, total=total
         )
@@ -345,8 +374,13 @@ class ProductService(SpecificationService):
         visible_categories = await self._public_category_ids() if rows else set()
         snapshot = await self.repository.catalog_snapshot(product_ids)
         skus, _, images = await self.repository.details(product_ids)
+        sku_images = await self.repository.sku_image_urls([sku.id for values in skus.values() for sku in values])
+        thumbnails = await self.repository.image_urls_for_products(product_ids, thumbnails=True)
         return [
-            await self._public_read(row, visible_categories, snapshot, skus[row.id], images[row.id]) for row in rows
+            await self._public_read(
+                row, visible_categories, snapshot, skus[row.id], images[row.id], sku_images, thumbnails.get(row.id, [])
+            )
+            for row in rows
         ]
 
     async def set_recommendation(self, product_id: UUID, data: ProductRecommendationUpdate) -> ProductRead:
@@ -541,8 +575,12 @@ class ProductService(SpecificationService):
     async def _sku_reads(self, product_id: UUID) -> list[SkuRead]:
         selections = await self.repository.sku_selections(product_id)
         result: list[SkuRead] = []
-        for sku in await self.repository.skus(product_id):
+        skus = await self.repository.skus(product_id)
+        images = await self.repository.sku_image_urls([sku.id for sku in skus])
+        for sku in skus:
             item = SkuRead.model_validate(sku)
+            if sku.id in images:
+                item.image_url, item.thumb_url = images[sku.id]
             item.spec_value_ids = [row.spec_value_id for row in selections if row.sku_id == sku.id]
             result.append(item)
         return result

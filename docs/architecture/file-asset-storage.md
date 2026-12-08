@@ -12,17 +12,17 @@
 | `app/services/assets.py` | 执行场景策略、主体授权、去重、元数据事务和删除补偿 |
 | `app/services/storage/` | 定义存储端口并实现本地文件的暂存、提交、恢复和清理 |
 | `app/db/models/asset.py` | 保存资产主体、存储键、真实 MIME、大小、哈希、URL、场景及可信宽高和帧数 |
-| Admin/Web 上传组件 | 选择文件、调用双域上传端点、回填站内资源路径并展示结果 |
+| Admin/Web/小程序上传组件 | 选择文件、调用各自获授权端点、绑定资产 ID 并展示结果 |
 
 Router 不处理文件系统或数据库事务。Repository 只读写资产元数据，文件副作用由 Service 通过存储端口编排。
 
 ## 3. 上传流程
 
-1. `/api/v1/assets/upload` 根据精确 `Origin` 选择 Web 或 Admin Cookie Profile。
-2. 依赖层验证访问 Cookie、权威会话、CSRF Cookie/Header 配对和 Session 中的 CSRF 摘要。
+1. Admin 使用 `/api/v1/assets/upload`；Web 和小程序头像使用 `/api/v1/users/me/avatar-assets`，固定本人 avatar 场景。
+2. 依赖层验证当前凭据 Profile；Cookie 写入校验 Origin、CSRF Cookie/Header 配对及 Session 摘要，Bearer 按小程序会话校验。
 3. Service 校验受控 `scene`、扩展名、场景体积上限和上传主体可用场景。
-4. 本地驱动以 64 KiB 分块在线程池读取，计算 SHA-256，并通过 Magic Number 与 OOXML ZIP 结构探测真实类型。新 `product` 图片在私有 staging 内再由 Pillow 完整解码，记录 EXIF 展示方向下的宽高和帧数；不重写文件字节。
-5. 文件先写入私有 staging，完成 `fsync` 后以 `os.replace` 原子提交到公开根目录。
+4. 本地驱动以 64 KiB 分块在线程池读取，通过 Magic Number 与 OOXML ZIP 结构探测真实类型。指定图片档位的新上传在私有 staging 完整解码，处理 EXIF 方向、色彩与透明度、限制解码资源并转 WebP；按最终字节计算 SHA-256。历史资产不自动重写。
+5. 主图和可选缩略图先写入私有 staging，完成 `fsync` 后逐文件以 `os.replace` 提交；主图提交失败清理本次缩略图，数据库失败补偿本次已提交文件。跨文件生命周期由服务补偿保证，不能视为一次文件系统原子操作。
 6. 元数据写入 PostgreSQL；提交失败时对已经落盘的文件执行补偿删除。
 7. 返回 `/static/uploads/{scene}/{YYYYMMDD}/{hash}_{uuid}.{ext}` 站内路径。
 
@@ -49,7 +49,7 @@ Router 不处理文件系统或数据库事务。Repository 只读写资产元�
 - `product`：JPEG、PNG、WebP，最多 10 MB。
 - `document`：PDF、DOC、DOCX、XLS、XLSX，最多 30 MB。
 - `attachment` 与 `temp`：受全局扩展名和总大小上限控制。
-- Web 用户只允许 `avatar`、`attachment` 和 `temp`；Admin 可以使用全部场景。
+- 消费者仅通过本人头像端点上传 avatar；Admin 按场景权限操作。
 - SVG 始终不在默认白名单中，避免同源静态脚本执行风险。
 - 客户端声明的 `Content-Type` 不作为信任来源，响应带 `X-Content-Type-Options: nosniff`。
 - 文件名只保存为元数据；落盘键由场景、日期、哈希和 UUID 生成，禁止使用原始路径。
