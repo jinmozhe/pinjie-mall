@@ -21,6 +21,8 @@ from app.core.identifiers import new_uuid7
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import token_digest
 
+_SMS_CALL_FAILURES = (httpx.HTTPError, TimeoutError, ValueError)
+
 _VERIFY = """
 local expected = redis.call('GET', KEYS[1])
 if not expected then return 0 end
@@ -108,7 +110,7 @@ class SmsChallenges:
             if response.status_code != 200 or len(response.content) > 16384:
                 raise _unavailable()
             result = response.json()
-        except httpx.HTTPError, TimeoutError, ValueError:
+        except _SMS_CALL_FAILURES:
             raise _unavailable("短信发送结果未确认，请稍后重新获取") from None
         envelope = result.get("Response") if isinstance(result, dict) else None
         statuses = envelope.get("SendStatusSet") if isinstance(envelope, dict) else None
